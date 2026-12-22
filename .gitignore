@@ -489,4 +489,8 @@ web/test-results/
 .env
 *.env
 !*.env.example
-.claude/settings.local.json
+
+# Local agent setup
+.claude/
+CLAUDE.md
+CLAUDE.local.md
