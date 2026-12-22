@@ -1,0 +1,71 @@
+# The whole system on one server. See docs/operations.md.
+name: taskflow
+
+x-defaults: &defaults
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options:
+      max-size: 10m
+      max-file: "5"
+
+x-api: &api
+  <<: *defaults
+  image: ${IMAGE_PREFIX:?}-api:${IMAGE_TAG:?}
+  environment:
+    ConnectionStrings__Database: Host=postgres;Database=taskflow;Username=taskflow;Password=${POSTGRES_PASSWORD:?};GSS Encryption Mode=Disable
+    AllowedHosts: ${DOMAIN:?};localhost
+    # Use the client address that Caddy reports. Safe because only Caddy can reach this container.
+    ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
+  depends_on:
+    postgres:
+      condition: service_healthy
+
+services:
+  postgres:
+    <<: *defaults
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: taskflow
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      POSTGRES_DB: taskflow
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      # Over TCP, because the first start briefly accepts only socket connections.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U taskflow"]
+      interval: 5s
+      retries: 20
+
+  # Runs only when deploy.sh asks for it.
+  migrate:
+    <<: *api
+    command: ["migrate"]
+    restart: "no"
+    profiles: [tools]
+
+  api:
+    <<: *api
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8080/health/ready"]
+      interval: 10s
+      start_period: 60s
+      start_interval: 1s
+
+  web:
+    <<: *defaults
+    image: ${IMAGE_PREFIX:?}-web:${IMAGE_TAG:?}
+    environment:
+      DOMAIN: ${DOMAIN:?}
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+    volumes:
+      - caddy-data:/data
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  postgres-data:
+  caddy-data:

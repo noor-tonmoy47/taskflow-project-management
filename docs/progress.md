@@ -2,8 +2,16 @@
 
 Status of every item in [requirements.md](requirements.md). This file is updated in the same pull request as the work it describes.
 
-**Now:** Increment 0, documentation baseline, ready for review.
-**Next:** Increment 1, deployed walking skeleton.
+**Now:** Increment 1. Everything that can be built without a server is done.
+**Next:** Increment 2, workspaces, roles and invitations.
+
+Left in Increments 0 and 1:
+
+- [ ] Merge the documentation baseline
+- [ ] Push to GitHub and get the first green CI run
+- [ ] Set up the VPS and domain, then deploy ([instructions](operations.md))
+- [ ] Set up the nightly backup and its off-server copy, and restore one of those backups
+- [ ] Check logs and traces on the server
 
 Status values: **Planned**, **In progress**, **Done**. An item is Done only when its evidence column links to a test, pull request or recorded check.
 
@@ -12,7 +20,7 @@ Status values: **Planned**, **In progress**, **Done**. An item is Done only when
 | # | Outcome | Done when | Status |
 |---|---|---|---|
 | 0 | Documentation baseline | Requirements, architecture, first decision records and this tracker are merged | In progress |
-| 1 | Deployed walking skeleton with sign-in | A visitor can register, sign in and sign out on the live URL; CI is green | Planned |
+| 1 | Deployed walking skeleton with sign-in | A visitor can register, sign in and sign out on the live URL; CI is green | In progress |
 | 2 | Workspaces, roles and invitations | The roles table is covered by integration tests | Planned |
 | 3 | Projects and Kanban board | Tasks can be created, edited, assigned and dragged; conflicts are handled | Planned |
 | 4 | Outbox and live updates | Two browsers see each other's changes within 1 second | Planned |
@@ -24,8 +32,8 @@ Status values: **Planned**, **In progress**, **Done**. An item is Done only when
 
 | ID | Requirement | Increment | Status | Evidence |
 |---|---|---|---|---|
-| FR-01 | Register | 1 | Planned | |
-| FR-02 | Sign in and out | 1 | Planned | |
+| FR-01 | Register | 1 | Done | [RegistrationTests](../tests/TaskFlow.IntegrationTests/RegistrationTests.cs), [browser test](../web/e2e/auth.spec.ts) |
+| FR-02 | Sign in and out | 1 | Done | [SignInTests](../tests/TaskFlow.IntegrationTests/SignInTests.cs), [browser test](../web/e2e/auth.spec.ts) |
 | FR-03 | Password reset | 6 | Planned | |
 | FR-04 | Workspaces | 2 | Planned | |
 | FR-05 | Invitation links | 2 | Planned | |
@@ -51,16 +59,17 @@ Status values: **Planned**, **In progress**, **Done**. An item is Done only when
 |---|---|---|---|---|
 | NFR-01 | Performance | 5 | Planned | |
 | NFR-02 | Real-time | 4 | Planned | |
-| NFR-03 | Security | 1 | Planned | |
+| NFR-03 | Security | 1 | Done | [RegistrationTests](../tests/TaskFlow.IntegrationTests/RegistrationTests.cs), [SignInTests](../tests/TaskFlow.IntegrationTests/SignInTests.cs), [PlatformTests](../tests/TaskFlow.IntegrationTests/PlatformTests.cs) |
 | NFR-04 | Reliability | 4, extended in 6 | Planned | |
-| NFR-05 | Recovery | 1 | Planned | |
-| NFR-06 | Accessibility | 5, checked from 1 onward | Planned | |
-| NFR-07 | Operability | 1 | Planned | |
-| NFR-08 | Maintainability | 1 | Planned | |
-| NFR-09 | Setup | 1 | Planned | |
+| NFR-05 | Recovery | 1 | In progress | Restore rehearsed locally on 2026-12-22. Nightly schedule and off-server copy need the server. |
+| NFR-06 | Accessibility | 5, checked from 1 onward | In progress | [Automated scan](../web/e2e/accessibility.spec.ts). Manual check is due in Increment 5. |
+| NFR-07 | Operability | 1 | In progress | Health checks: [PlatformTests](../tests/TaskFlow.IntegrationTests/PlatformTests.cs). Logs and traces are to be checked on the server. |
+| NFR-08 | Maintainability | 1 | In progress | [ModuleBoundaryTests](../tests/TaskFlow.ArchitectureTests/ModuleBoundaryTests.cs). CI has not run on GitHub yet. |
+| NFR-09 | Setup | 1 | Done | Clean-clone rehearsal on 2026-12-22 |
 
 ## Changelog
 
 | Date | Change |
 |---|---|
+| 2026-12-22 | Added accounts, sign-in, the web app shell, CI and deployment scripts. Rehearsed deployment, redeployment, backup and restore locally |
 | 2026-12-22 | Wrote the documentation baseline and changed the planned backend from Go to .NET |

@@ -137,8 +137,9 @@ In Increment 7 Redis holds short-lived presence data and relays SignalR messages
 
 ## Security
 
-- **Sessions:** ASP.NET Core Identity with an HttpOnly, Secure, SameSite cookie. The browser script never sees a credential.
-- **Cross-site requests:** state-changing requests need an antiforgery token. The SignalR endpoint accepts connections only from the site's own origin.
+- **Sessions:** ASP.NET Core Identity with an HttpOnly, Secure, SameSite cookie, valid for 14 days and renewed with use. Page scripts cannot read it. The keys that protect it are stored in the database, so sessions survive a deployment.
+- **Passwords:** at least 12 characters, with no rules about character types. Every failed sign-in gets the same answer, including for a locked account, so sign-in does not reveal which emails exist. Registration does reveal it, because it must say when an email is taken.
+- **Cross-site requests:** state-changing requests need an antiforgery token. The web app replaces a stale token and retries once. The SignalR endpoint accepts connections only from the site's own origin.
 - **Authorization:** checked on the server for every request. The web app hides unavailable actions for convenience only.
 - **Live connections:** membership is checked before joining a board's group. When someone is removed from a workspace, their connections leave its groups.
 - **Abuse:** sign-in, registration and demo creation are rate limited. Repeated sign-in failures lock an account temporarily.
@@ -151,11 +152,11 @@ In Increment 7 Redis holds short-lived presence data and relays SignalR messages
 | Unit | Business rules with no infrastructure | xUnit, Vitest |
 | Integration | Endpoints, permissions and queries against real PostgreSQL | xUnit, Testcontainers |
 | Architecture | Module references | xUnit |
-| End to end | Main user flows in a browser | Playwright |
+| End to end | Main user flows and an accessibility scan in a browser | Playwright, axe |
 | Load | NFR-01, before v1.0 | Chosen in Increment 5 |
 
 ## Deployment
 
-GitHub Actions tests the code, builds container images and deploys them to the VPS. Database migrations run as a separate step before the new version starts, so each migration must also work with the previous version. Caddy provides HTTPS certificates. A nightly database dump is copied off the server.
+GitHub Actions tests the code, builds container images and, once a server is configured, deploys them to it. Database migrations run as a separate step before the new version starts, so each migration must also work with the previous version. Caddy provides HTTPS certificates. A nightly database dump is copied off the server.
 
-A single server means a server failure takes the site down. That is acceptable for this project; recovery is by restoring the latest backup to a new server. Operating instructions will be added in Increment 1.
+A single server means a server failure takes the site down. That is acceptable for this project; recovery is by restoring the latest backup to a new server. See [operations.md](operations.md) for instructions.

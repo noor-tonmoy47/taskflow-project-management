@@ -1,0 +1,19 @@
+# Local development: only what the API needs. Run the API and web app from source.
+name: taskflow-dev
+services:
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: taskflow
+      POSTGRES_PASSWORD: taskflow
+      POSTGRES_DB: taskflow
+    ports:
+      - "127.0.0.1:54320:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U taskflow"]
+      interval: 2s
+      retries: 30
+volumes:
+  postgres-data:
