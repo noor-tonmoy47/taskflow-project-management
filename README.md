@@ -2,21 +2,23 @@
 
 A real-time project management platform: workspaces, projects and Kanban boards that update live for everyone viewing them.
 
-> **Status: design stage.** The documentation is in place and no application code exists yet. See [progress](docs/progress.md) for what is done and what is next.
+> **Status: Increment 1 of 7.** Accounts and sign-in work. Workspaces and boards are next, and there is no public deployment yet. See [progress](docs/progress.md).
 
 TaskFlow is a portfolio project sized for about 100 users. It is a modular monolith, and its design choices, including the ones that go beyond what 100 users need, are explained in the [decision records](docs/decisions/README.md).
 
-## Planned features
+## Features
 
-**v1.0**
+**Available now**
 - Accounts and sign-in
+
+**Planned for v1.0**
 - Workspaces with Owner, Admin, Member and Viewer roles
 - Projects with Kanban boards
 - Live board updates
 - Task comments and activity history
 - A one-click demo that needs no account
 
-**After v1.0**
+**Planned after v1.0**
 - In-app and email notifications
 - Presence: see who is viewing a board
 
@@ -32,6 +34,36 @@ TaskFlow is a portfolio project sized for about 100 users. It is a modular monol
 | Messaging | Transactional outbox, then RabbitMQ | Increments 4 and 6 |
 | Presence and scale-out | Redis | Increment 7 |
 
+## Run it locally
+
+You need the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0), [Node.js](https://nodejs.org) 22.13 or later, and Docker.
+
+```sh
+docker compose -f deploy/compose.yaml up -d --wait       # database
+dotnet run --project src/TaskFlow.Api -- migrate         # create or update tables
+dotnet run --project src/TaskFlow.Api                    # API on http://localhost:5080
+```
+
+In a second terminal:
+
+```sh
+cd web
+npm ci
+npm run dev
+```
+
+Open <http://localhost:5173>.
+
+## Run the checks
+
+| Command | Checks |
+|---|---|
+| `dotnet test` | API against a real PostgreSQL, and module boundaries. Needs Docker running. |
+| `npm run lint`, `npm test`, `npm run build` in `web/` | Web app |
+| `npx playwright install chromium`, then `npm run e2e` in `web/` | Main flows in a browser. Needs the local database; starts the API and web app itself. |
+
+After changing an API endpoint, run `dotnet build` and then `npm run api-types` in `web/` to update the web app's types.
+
 ## Documentation
 
 | Document | Answers |
@@ -40,3 +72,4 @@ TaskFlow is a portfolio project sized for about 100 users. It is a modular monol
 | [Progress](docs/progress.md) | What is done, in progress and next |
 | [Architecture](docs/architecture.md) | How the system is structured and why it behaves as it does |
 | [Decision records](docs/decisions/README.md) | Which options were considered and what each choice costs |
+| [Operations](docs/operations.md) | How to deploy, roll back, back up and restore |
