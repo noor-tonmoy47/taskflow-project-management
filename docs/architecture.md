@@ -1,0 +1,161 @@
+# Architecture
+
+This describes the target design. Parts not yet built are marked with the increment that introduces them; [progress.md](progress.md) shows current status. The reasons behind the main choices are in the [decision records](decisions/README.md).
+
+## Overview
+
+TaskFlow is a modular monolith: one API process and one PostgreSQL database, divided into modules with enforced boundaries. A separate worker process joins in Increment 6 to handle slow or retryable work such as email.
+
+```mermaid
+flowchart LR
+    browser["Browser<br/>React app"]
+    subgraph vps["VPS, Docker Compose"]
+        caddy["Caddy<br/>HTTPS, static files"]
+        api["TaskFlow.Api<br/>REST and SignalR"]
+        db[("PostgreSQL")]
+        mq["RabbitMQ<br/>Increment 6"]
+        worker["TaskFlow.Worker<br/>Increment 6"]
+        redis[("Redis<br/>Increment 7")]
+    end
+    email["Email provider<br/>Increment 6"]
+
+    browser -->|HTTPS and WebSocket| caddy
+    caddy --> api
+    api --> db
+    api -.-> mq
+    mq -.-> worker
+    worker -.-> db
+    worker -.-> email
+    api -.-> redis
+```
+
+Solid lines are the v1.0 system. Dotted lines come later.
+
+## Modules
+
+| Module | Owns | Schema | Increment |
+|---|---|---|---|
+| Identity | Accounts, sessions, demo users | `identity` | 1 |
+| Workspaces | Workspaces, members, roles, invitations | `workspaces` | 2 |
+| Projects | Projects, columns, tasks | `projects` | 3 |
+| Collaboration | Comments, activity history | `collaboration` | 5 |
+| Notifications | Alerts and preferences | `notifications` | 6 |
+
+```mermaid
+flowchart TD
+    workspaces["Workspaces"] --> identityC["Identity.Contracts"]
+    projects["Projects"] --> workspacesC["Workspaces.Contracts"]
+    collaboration["Collaboration"] --> workspacesC
+    collaboration --> projectsC["Projects.Contracts"]
+    notifications["Notifications"] --> projectsC
+    notifications --> collaborationC["Collaboration.Contracts"]
+    notifications --> identityC
+```
+
+### Boundary rules
+
+1. A module may reference another module only through its `Contracts` project, which holds interfaces, data types and events.
+2. A module reads and writes only its own schema. There are no foreign keys between schemas; other modules' records are referenced by ID.
+3. Modules use a direct contract call when they need an answer now, such as a permission check. They use events when something has already happened and others may react.
+4. The API project wires modules together and contains no business rules.
+
+Architecture tests enforce rule 1 from Increment 1.
+
+## Data model
+
+```mermaid
+erDiagram
+    USER ||--o{ MEMBERSHIP : has
+    WORKSPACE ||--o{ MEMBERSHIP : has
+    WORKSPACE ||--o{ INVITATION : issues
+    WORKSPACE ||--o{ PROJECT : contains
+    PROJECT ||--o{ COLUMN : has
+    COLUMN ||--o{ TASK : holds
+    TASK ||--o{ COMMENT : has
+    TASK ||--o{ ACTIVITY : records
+```
+
+Relationships that cross a module, such as task to comment, are logical references and not database foreign keys.
+
+- **Task order** is stored as a position key that sorts between its neighbours, so a move updates one row. If two moves produce the same key, the task ID breaks the tie.
+- **Versions** on editable records detect conflicting edits.
+- **Times** are stored in UTC. Due dates are calendar dates without a time.
+
+## Key flows
+
+### Changing a task and updating other viewers
+
+Introduced in Increment 4.
+
+```mermaid
+sequenceDiagram
+    participant A as Browser A
+    participant API
+    participant DB as PostgreSQL
+    participant D as Outbox dispatcher
+    participant B as Browser B
+
+    A->>API: Move task, with version
+    API->>API: Check membership and role
+    API->>DB: Save task and event in one transaction
+    alt Version is stale
+        API-->>A: 409 Conflict
+        A->>API: Fetch current task
+    else Saved
+        API-->>A: 200 with new version
+        D->>DB: Read pending events
+        D->>B: Board changed, through SignalR
+        D->>DB: Mark event as delivered
+    end
+```
+
+- **Events are not lost.** The change and its event are committed together, so a crash cannot save one without the other.
+- **Events may repeat.** A crash after sending but before marking causes a second delivery. Consumers that store data record handled event IDs and ignore repeats. Browsers ignore versions they already have.
+- **Live messages are hints.** A browser can miss messages while disconnected, so it refetches the board after reconnecting. The database is always the source of truth.
+
+### Later: RabbitMQ
+
+In Increment 6 the dispatcher also publishes to RabbitMQ. An event is marked as delivered only after the broker confirms it. Notification handling moves to the worker, with retries and a dead-letter queue for messages that keep failing. Live updates stay in the API, because the browsers are connected there.
+
+### Later: Redis
+
+In Increment 7 Redis holds short-lived presence data and relays SignalR messages between API instances. If Redis is unavailable, presence disappears and viewers on another instance may need to refresh, but no saved data is affected.
+
+## API conventions
+
+- REST endpoints under `/api`, described by OpenAPI. TypeScript types for the web app are generated from that description.
+- Errors use the Problem Details format.
+
+| Status | Meaning |
+|---|---|
+| 400 | Invalid input or missing antiforgery token |
+| 401 | Not signed in |
+| 403 | Signed in and a member, but the role does not allow it |
+| 404 | Does not exist, or the user is not a member |
+| 409 | The record changed since it was read |
+| 429 | Too many requests |
+
+## Security
+
+- **Sessions:** ASP.NET Core Identity with an HttpOnly, Secure, SameSite cookie. The browser script never sees a credential.
+- **Cross-site requests:** state-changing requests need an antiforgery token. The SignalR endpoint accepts connections only from the site's own origin.
+- **Authorization:** checked on the server for every request. The web app hides unavailable actions for convenience only.
+- **Live connections:** membership is checked before joining a board's group. When someone is removed from a workspace, their connections leave its groups.
+- **Abuse:** sign-in, registration and demo creation are rate limited. Repeated sign-in failures lock an account temporarily.
+- **Secrets:** kept in environment files on the server and never committed.
+
+## Testing
+
+| Level | Covers | Tools |
+|---|---|---|
+| Unit | Business rules with no infrastructure | xUnit, Vitest |
+| Integration | Endpoints, permissions and queries against real PostgreSQL | xUnit, Testcontainers |
+| Architecture | Module references | xUnit |
+| End to end | Main user flows in a browser | Playwright |
+| Load | NFR-01, before v1.0 | Chosen in Increment 5 |
+
+## Deployment
+
+GitHub Actions tests the code, builds container images and deploys them to the VPS. Database migrations run as a separate step before the new version starts, so each migration must also work with the previous version. Caddy provides HTTPS certificates. A nightly database dump is copied off the server.
+
+A single server means a server failure takes the site down. That is acceptable for this project; recovery is by restoring the latest backup to a new server. Operating instructions will be added in Increment 1.
