@@ -1,8 +1,9 @@
-import { useEffect, useRef, type FormEvent } from 'react'
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
+import { ErrorMessage, Field, Form } from '../Field'
 import { Logo } from '../Logo'
 import { RoadmapBoard } from '../RoadmapBoard'
-import { AuthError, useSubmitCredentials } from './useAuth'
+import { usePageTitle } from '../usePageTitle'
+import { useSubmitCredentials } from './useAuth'
 
 const copy = {
   'sign-in': {
@@ -20,73 +21,37 @@ const copy = {
 export function AuthPage({ action }: { action: 'sign-in' | 'register' }) {
   const { title, button, other } = copy[action]
   const submit = useSubmitCredentials(action)
-  const form = useRef<HTMLFormElement>(null)
-
-  const refused = submit.error instanceof AuthError ? submit.error : null
-  const fields = refused?.fields ?? {}
-  const message = submit.error && (refused ? refused.message : 'TaskFlow could not be reached. Check your connection and try again.')
-
-  useEffect(() => {
-    form.current?.querySelector<HTMLInputElement>('[aria-invalid="true"]')?.focus()
-  }, [submit.error])
-
-  function onSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const data = new FormData(event.currentTarget)
-    submit.mutate({ email: String(data.get('email')), password: String(data.get('password')) })
-  }
+  const { state } = useLocation() // Where to go afterwards, kept when switching between the two forms.
+  const registering = action === 'register'
+  usePageTitle(title)
 
   return (
     <div className="auth">
       <main className="auth-panel">
         <Logo />
-        <form ref={form} onSubmit={onSubmit} noValidate>
+        <Form onSubmit={submit.mutate} error={submit.error} className="stack">
           <h1>{title}</h1>
-          {message && <p role="alert" className="form-error">{message}</p>}
-          <Field name="email" label="Email" type="email" autoComplete="username" error={fields.email} />
+          <ErrorMessage error={submit.error} />
+          {registering && (
+            <Field name="displayName" label="Name" autoComplete="name" hint="Shown to people you work with." error={submit.error} />
+          )}
+          <Field name="email" label="Email" type="email" autoComplete="username" error={submit.error} />
           <Field
             name="password"
             label="Password"
             type="password"
-            autoComplete={action === 'register' ? 'new-password' : 'current-password'}
-            hint={action === 'register' ? 'At least 12 characters. A short phrase works well.' : undefined}
-            error={fields.password}
+            autoComplete={registering ? 'new-password' : 'current-password'}
+            hint={registering ? 'At least 12 characters. A short phrase works well.' : undefined}
+            error={submit.error}
           />
           <button type="submit" className="button" disabled={submit.isPending}>{button}</button>
-        </form>
-        <p>{other.question} <Link to={other.to}>{other.link}</Link></p>
+        </Form>
+        <p>{other.question} <Link to={other.to} state={state}>{other.link}</Link></p>
       </main>
       <aside className="auth-board" aria-labelledby="pitch">
         <h2 id="pitch">Work moves across the board, and everyone sees it move.</h2>
         <RoadmapBoard />
       </aside>
-    </div>
-  )
-}
-
-interface FieldProps {
-  name: string
-  label: string
-  type: string
-  autoComplete: string
-  hint?: string
-  error?: string
-}
-
-function Field({ name, label, type, autoComplete, hint, error }: FieldProps) {
-  const note = error ?? hint
-  return (
-    <div className="field">
-      <label htmlFor={name}>{label}</label>
-      <input
-        id={name}
-        name={name}
-        type={type}
-        autoComplete={autoComplete}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={note ? `${name}-note` : undefined}
-      />
-      {note && <p id={`${name}-note`} className={error ? 'note note-error' : 'note'}>{note}</p>}
     </div>
   )
 }

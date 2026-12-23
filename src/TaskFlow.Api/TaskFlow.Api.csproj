@@ -16,6 +16,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Modules\Identity\TaskFlow.Identity\TaskFlow.Identity.csproj" />
+    <ProjectReference Include="..\Modules\Workspaces\TaskFlow.Workspaces\TaskFlow.Workspaces.csproj" />
     <ProjectReference Include="..\TaskFlow.SharedKernel\TaskFlow.SharedKernel.csproj" />
   </ItemGroup>
 </Project>

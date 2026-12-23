@@ -8,6 +8,9 @@
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
   </ItemGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="TaskFlow.IntegrationTests" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\TaskFlow.Identity.Contracts\TaskFlow.Identity.Contracts.csproj" />
     <ProjectReference Include="..\..\..\TaskFlow.SharedKernel\TaskFlow.SharedKernel.csproj" />
   </ItemGroup>

@@ -11,12 +11,25 @@ public class RegistrationTests(TaskFlowApp app)
         var browser = app.NewBrowser();
         var email = NewEmail();
 
-        var response = await browser.Register(email);
+        var response = await browser.Register(email, displayName: " Grace Hopper ");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var me = await browser.Me();
         Assert.Equal(HttpStatusCode.OK, me.StatusCode);
-        Assert.Equal(email, (await me.Json()).GetProperty("email").GetString());
+        var user = await me.Json();
+        Assert.Equal(email, user.GetProperty("email").GetString());
+        Assert.Equal("Grace Hopper", user.GetProperty("displayName").GetString());
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("  ")]
+    [InlineData("A name that keeps going well past the sixty characters allowed")]
+    public async Task A_missing_or_overlong_name_is_rejected(string? displayName)
+    {
+        var response = await app.NewBrowser().Register(NewEmail(), displayName: displayName);
+
+        await AssertFieldError(response, "displayName", "between 1 and 60 characters");
     }
 
     [Fact]

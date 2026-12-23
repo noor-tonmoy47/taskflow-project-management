@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="TaskFlow.UnitTests" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\TaskFlow.Workspaces.Contracts\TaskFlow.Workspaces.Contracts.csproj" />
+    <ProjectReference Include="..\..\Identity\TaskFlow.Identity.Contracts\TaskFlow.Identity.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\TaskFlow.SharedKernel\TaskFlow.SharedKernel.csproj" />
+  </ItemGroup>
+</Project>

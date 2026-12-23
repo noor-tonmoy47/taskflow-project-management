@@ -41,24 +41,24 @@ internal static class AuthEndpoints
     private static Ok<AntiforgeryToken> GetAntiforgeryToken(HttpContext context, IAntiforgery antiforgery) =>
         TypedResults.Ok(new AntiforgeryToken(antiforgery.GetAndStoreTokens(context).RequestToken!));
 
-    private static Ok<UserSummary> GetCurrentUser(ClaimsPrincipal user) => TypedResults.Ok(new UserSummary(
-        Guid.Parse(user.FindFirstValue(ClaimTypes.NameIdentifier)!),
-        user.FindFirstValue(ClaimTypes.Email)!));
+    private static async Task<Results<Ok<UserSummary>, UnauthorizedHttpResult>> GetCurrentUser(
+        ClaimsPrincipal principal, UserManager<User> users) =>
+        await users.GetUserAsync(principal) is { } user ? TypedResults.Ok(user.ToSummary()) : TypedResults.Unauthorized();
 
     private static async Task<Results<Ok<UserSummary>, ValidationProblem>> Register(
-        Credentials credentials, UserManager<User> users, SignInManager<User> signIn)
+        Registration registration, UserManager<User> users, SignInManager<User> signIn)
     {
-        var errors = credentials.Validate();
+        var errors = registration.Validate();
         if (errors.Count > 0)
         {
             return TypedResults.ValidationProblem(errors);
         }
 
-        var email = credentials.Email!.Trim();
-        var user = new User { Id = Guid.CreateVersion7(), Email = email, UserName = email };
+        var email = registration.Email!.Trim();
+        var user = new User { Id = Guid.CreateVersion7(), DisplayName = registration.DisplayName!.Trim(), Email = email, UserName = email };
         try
         {
-            var result = await users.CreateAsync(user, credentials.Password!);
+            var result = await users.CreateAsync(user, registration.Password!);
             if (!result.Succeeded)
             {
                 return TypedResults.ValidationProblem(ToFieldErrors(result));
@@ -71,7 +71,7 @@ internal static class AuthEndpoints
         }
 
         await signIn.SignInAsync(user, isPersistent: true);
-        return TypedResults.Ok(new UserSummary(user.Id, email));
+        return TypedResults.Ok(user.ToSummary());
     }
 
     private static async Task<Results<Ok<UserSummary>, ProblemHttpResult>> SignIn(
@@ -86,7 +86,7 @@ internal static class AuthEndpoints
         }
 
         var result = await signIn.PasswordSignInAsync(user, password, isPersistent: true, lockoutOnFailure: true);
-        return result.Succeeded ? TypedResults.Ok(new UserSummary(user.Id, user.Email!)) : Refused();
+        return result.Succeeded ? TypedResults.Ok(user.ToSummary()) : Refused();
 
         // One answer for every failure, including a locked account, so it does not reveal which emails exist.
         static ProblemHttpResult Refused() => TypedResults.Problem(

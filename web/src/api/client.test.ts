@@ -43,7 +43,7 @@ test('a stale token is replaced and the change sent again with its body', async 
 test('invalid input is not sent twice', async () => {
   const sent = stubServer(() => json({ errors: { email: ['Enter a valid email address.'] } }, 400))
 
-  await api.POST('/api/auth/register', { body: credentials })
+  await api.POST('/api/auth/register', { body: { displayName: 'Ada', ...credentials } })
 
   expect(sent).toHaveLength(1)
 })

@@ -52,18 +52,27 @@ internal static class BrowserExtensions
 
     public static string NewEmail() => $"{Guid.NewGuid():N}@example.com";
 
-    /// <summary>Posts as the web app does: fetch an antiforgery token, then send it as a header.</summary>
-    public static async Task<HttpResponseMessage> PostAsApp(this HttpClient browser, string url, object? body = null)
+    /// <summary>Sends as the web app does: a change carries a freshly fetched antiforgery token as a header.</summary>
+    public static async Task<HttpResponseMessage> Send(this HttpClient browser, HttpMethod method, string url, object? body = null)
     {
         var ct = TestContext.Current.CancellationToken;
-        var antiforgery = await browser.GetFromJsonAsync<JsonElement>("/api/auth/antiforgery", ct);
-        using var request = new HttpRequestMessage(HttpMethod.Post, url) { Content = JsonContent.Create(body ?? new { }) };
-        request.Headers.Add("X-XSRF-TOKEN", antiforgery.GetProperty("token").GetString());
+        using var request = new HttpRequestMessage(method, url);
+        if (method != HttpMethod.Get)
+        {
+            var antiforgery = await browser.GetFromJsonAsync<JsonElement>("/api/auth/antiforgery", ct);
+            request.Headers.Add("X-XSRF-TOKEN", antiforgery.GetProperty("token").GetString());
+            request.Content = body is null ? null : JsonContent.Create(body);
+        }
+
         return await browser.SendAsync(request, ct);
     }
 
-    public static Task<HttpResponseMessage> Register(this HttpClient browser, string? email, string? password = ValidPassword) =>
-        browser.PostAsApp("/api/auth/register", new { email, password });
+    public static Task<HttpResponseMessage> PostAsApp(this HttpClient browser, string url, object? body = null) =>
+        browser.Send(HttpMethod.Post, url, body);
+
+    public static Task<HttpResponseMessage> Register(
+        this HttpClient browser, string? email, string? password = ValidPassword, string? displayName = "Ada Lovelace") =>
+        browser.PostAsApp("/api/auth/register", new { displayName, email, password });
 
     public static Task<HttpResponseMessage> SignIn(this HttpClient browser, string? email, string? password = ValidPassword) =>
         browser.PostAsApp("/api/auth/sign-in", new { email, password });

@@ -1,31 +1,6 @@
-import { render, screen } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
-import { MemoryRouter } from 'react-router'
+import { screen } from '@testing-library/react'
 import { expect, test, vi } from 'vitest'
-import { App } from './App'
-import { Providers } from './Providers'
-
-const json = (body: unknown, status = 200) => Response.json(body, { status })
-
-/** Runs the whole app at `path` with canned API answers, keyed by the last part of the URL. */
-function openApp(path: string, answers: Record<string, () => Response>) {
-  vi.stubGlobal('fetch', async (input: Request | string) => {
-    const name = new Request(input).url.split('/').at(-1) ?? ''
-    if (name === 'antiforgery') return json({ token: 't' })
-    return answers[name]?.() ?? new Response(null, { status: 404 })
-  })
-  render(
-    <Providers>
-      <MemoryRouter initialEntries={[path]}>
-        <App />
-      </MemoryRouter>
-    </Providers>,
-  )
-  return userEvent.setup()
-}
-
-const signedOut = { me: () => json({}, 401) }
-const signedIn = { me: () => json({ id: '1', email: 'ada@example.com' }) }
+import { ada, json, noContent, openApp, signedIn, signedOut } from './test-app'
 
 test('a signed-out visitor is sent to sign in', async () => {
   openApp('/', signedOut)
@@ -36,13 +11,13 @@ test('a signed-out visitor is sent to sign in', async () => {
 test('a signed-in user skips the sign-in page', async () => {
   openApp('/sign-in', signedIn)
 
-  expect(await screen.findByText('ada@example.com')).toBeInTheDocument()
+  expect(await screen.findByText('Ada Lovelace')).toBeInTheDocument()
 })
 
 test('a refused sign-in explains why and keeps the email', async () => {
   const user = openApp('/sign-in', {
     ...signedOut,
-    'sign-in': () => json({ detail: 'The email or password is incorrect.' }, 401),
+    'POST /api/auth/sign-in': () => json({ detail: 'The email or password is incorrect.' }, 401),
   })
 
   await user.type(await screen.findByLabelText('Email'), 'ada@example.com')
@@ -56,11 +31,10 @@ test('a refused sign-in explains why and keeps the email', async () => {
 test('a field error is tied to its field, which gets focus', async () => {
   const user = openApp('/register', {
     ...signedOut,
-    register: () => json({ errors: { password: ['Use at least 12 characters.'] } }, 400),
+    'POST /api/auth/register': () => json({ errors: { password: ['Use at least 12 characters.'] } }, 400),
   })
 
-  await user.type(await screen.findByLabelText('Email'), 'ada@example.com')
-  await user.type(screen.getByLabelText('Password'), 'short')
+  await user.type(await screen.findByLabelText('Password'), 'short')
   await user.click(screen.getByRole('button', { name: 'Create account' }))
 
   const password = screen.getByLabelText('Password')
@@ -69,8 +43,21 @@ test('a field error is tied to its field, which gets focus', async () => {
   expect(password).toHaveFocus()
 })
 
+test('registration sends the name people will see', async () => {
+  const register = vi.fn(() => json(ada))
+  const user = openApp('/register', { ...signedOut, 'POST /api/auth/register': register, 'GET /api/workspaces': () => json([]) })
+
+  await user.type(await screen.findByLabelText('Name'), 'Ada Lovelace')
+  await user.type(screen.getByLabelText('Email'), 'ada@example.com')
+  await user.type(screen.getByLabelText('Password'), 'correct horse battery')
+  await user.click(screen.getByRole('button', { name: 'Create account' }))
+
+  expect(await screen.findByText('Ada Lovelace')).toBeInTheDocument()
+  expect(register).toHaveBeenCalledWith({ displayName: 'Ada Lovelace', email: 'ada@example.com', password: 'correct horse battery' })
+})
+
 test('too many attempts asks the user to wait', async () => {
-  const user = openApp('/sign-in', { ...signedOut, 'sign-in': () => json({ status: 429 }, 429) })
+  const user = openApp('/sign-in', { ...signedOut, 'POST /api/auth/sign-in': () => json({ status: 429 }, 429) })
 
   await user.click(await screen.findByRole('button', { name: 'Sign in' }))
 
@@ -79,19 +66,25 @@ test('too many attempts asks the user to wait', async () => {
 
 test('an unreachable server is reported, with a way to retry', async () => {
   let down = true
-  const user = openApp('/', { me: () => (down ? json({}, 500) : json({ id: '1', email: 'ada@example.com' })) })
+  const user = openApp('/', { ...signedIn, 'GET /api/auth/me': () => (down ? json({}, 500) : json(ada)) })
 
   const retry = await screen.findByRole('button', { name: 'Try again' })
   down = false
   await user.click(retry)
 
-  expect(await screen.findByText('ada@example.com')).toBeInTheDocument()
+  expect(await screen.findByText('Ada Lovelace')).toBeInTheDocument()
 })
 
 test('signing out returns to the sign-in page', async () => {
-  const user = openApp('/', { ...signedIn, 'sign-out': () => new Response(null, { status: 204 }) })
+  const user = openApp('/', { ...signedIn, 'POST /api/auth/sign-out': noContent })
 
   await user.click(await screen.findByRole('button', { name: 'Sign out' }))
+
+  expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument()
+})
+
+test('a session that ends while working leads to sign in', async () => {
+  openApp('/', { ...signedIn, 'GET /api/workspaces': () => json({}, 401) })
 
   expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument()
 })
