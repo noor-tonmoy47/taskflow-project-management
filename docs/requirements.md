@@ -31,8 +31,10 @@ Roles apply per workspace.
 | Create, edit and move tasks; comment | yes | yes | yes | no |
 | Manage projects and columns | yes | yes | no | no |
 | Invite and remove Members and Viewers | yes | yes | no | no |
+| Rename the workspace | yes | yes | no | no |
 | Add, remove or change Admins | yes | no | no | no |
 | Delete the workspace | yes | no | no | no |
+| Leave the workspace | no | yes | yes | yes |
 
 Each workspace has exactly one Owner, the person who created it. Transferring ownership is out of scope for v1.0.
 
@@ -42,7 +44,7 @@ Each workspace has exactly one Owner, the person who created it. Transferring ow
 
 | ID | Requirement | Acceptance criteria |
 |---|---|---|
-| FR-01 | Register with email and password | Creates an account and signs the user in. A weak password is rejected with a reason. An already registered email cannot be registered again. |
+| FR-01 | Register with a name, email and password | The name is what other people see. Creates an account and signs the user in. A weak password is rejected with a reason. An already registered email cannot be registered again. |
 | FR-02 | Sign in and out | A wrong email and a wrong password give the same message. Repeated failures lock the account temporarily. After sign-out, the old session no longer works in that browser. |
 | FR-03 | Reset a forgotten password by email | The link works once and expires. The response does not reveal whether the email is registered. |
 
@@ -52,7 +54,7 @@ Each workspace has exactly one Owner, the person who created it. Transferring ow
 |---|---|---|
 | FR-04 | Create, rename and delete workspaces | The creator becomes Owner. Deletion asks for confirmation. Non-members receive "not found". |
 | FR-05 | Invite people by link | The inviter picks the role. Links expire after 7 days, work once and can be revoked. |
-| FR-06 | Manage members | Roles can be changed and members removed within the limits of the roles table. A removed member loses access on their next request. |
+| FR-06 | Manage members | Roles can be changed and members removed within the limits of the roles table. A removed member loses access on their next request. Anyone except the Owner can leave. Email addresses appear only in the member list. |
 | FR-07 | Enforce roles | Every cell of the roles table is checked on the server and covered by a test. |
 
 ### Projects and tasks
