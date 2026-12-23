@@ -78,10 +78,44 @@ erDiagram
 Relationships that cross a module, such as task to comment, are logical references and not database foreign keys.
 
 - **Task order** is stored as a position key that sorts between its neighbours, so a move updates one row. If two moves produce the same key, the task ID breaks the tie.
+- **One Owner per workspace** is guaranteed by a unique index as well as by the code.
 - **Versions** on editable records detect conflicting edits.
 - **Times** are stored in UTC. Due dates are calendar dates without a time.
 
 ## Key flows
+
+### Checking a permission
+
+Every endpoint under `/api/workspaces/{workspaceId}` declares the lowest role it accepts with `RequireWorkspaceRole`, from `Workspaces.Contracts`. Later modules use the same check through `IWorkspaceAccess`.
+
+1. The role is read from the database on every request, so removing someone takes effect on their next one.
+2. Someone who is not a member gets 404, which does not reveal that the workspace exists. A member whose role is too low gets 403.
+3. Managing people has one more rule, in `RolePolicy`: you can only act on, and grant, roles below your own.
+
+If two people change the same member at once, the second change is refused with 409, because it was checked against a role that no longer applies.
+
+### Accepting an invitation
+
+```mermaid
+sequenceDiagram
+    participant B as Browser
+    participant API
+    participant DB as PostgreSQL
+
+    Note over B: Opens /invite#token
+    B->>API: Preview, token in the body
+    API-->>B: Workspace, role and inviter
+    Note over B: Signs in or registers if needed
+    B->>API: Accept
+    API->>DB: Mark as used, only if still unused, and add the member in one transaction
+    alt This request marked it
+        API-->>B: Workspace
+    else Already used, expired or revoked
+        API-->>B: 404, no longer valid
+    end
+```
+
+Someone who is already a member goes straight to the workspace, and the link stays unused. The reasons for this design are in [decision 0008](decisions/0008-single-use-invitation-links.md).
 
 ### Changing a task and updating other viewers
 
@@ -141,8 +175,9 @@ In Increment 7 Redis holds short-lived presence data and relays SignalR messages
 - **Passwords:** at least 12 characters, with no rules about character types. Every failed sign-in gets the same answer, including for a locked account, so sign-in does not reveal which emails exist. Registration does reveal it, because it must say when an email is taken.
 - **Cross-site requests:** state-changing requests need an antiforgery token. The web app replaces a stale token and retries once. The SignalR endpoint accepts connections only from the site's own origin.
 - **Authorization:** checked on the server for every request. The web app hides unavailable actions for convenience only.
+- **Personal data:** other modules get names and email addresses from Identity through `IUserDirectory`. An email address is shown only to its owner and in the member list of a shared workspace.
 - **Live connections:** membership is checked before joining a board's group. When someone is removed from a workspace, their connections leave its groups.
-- **Abuse:** sign-in, registration and demo creation are rate limited. Repeated sign-in failures lock an account temporarily.
+- **Abuse:** sign-in, registration, invitation previews and demo creation are rate limited. Repeated sign-in failures lock an account temporarily.
 - **Secrets:** kept in environment files on the server and never committed.
 
 ## Testing

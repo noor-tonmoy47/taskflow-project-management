@@ -1,6 +1,7 @@
 using System.Reflection;
 using TaskFlow.Api;
 using TaskFlow.Identity;
+using TaskFlow.Workspaces;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -14,6 +15,8 @@ if (Assembly.GetEntryAssembly()?.GetName().Name == "GetDocument.Insider")
 var cookieSecurity = builder.Environment.IsDevelopment() ? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always;
 
 builder.Services.AddIdentityModule(cookieSecurity);
+builder.Services.AddWorkspacesModule();
+builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddAuthorization();
 builder.Services.AddAntiforgery(options =>
 {
@@ -43,11 +46,16 @@ app.UseAuthorization();
 app.MapHealth();
 app.MapOpenApi();
 app.MapIdentityModule();
+app.MapWorkspacesModule();
 
 await app.RunAsync();
 
 public partial class Program
 {
     /// <summary>Brings every module's schema up to date. Run as a separate step before a new version starts.</summary>
-    public static Task MigrateAsync(IServiceProvider services) => services.MigrateIdentityAsync();
+    public static async Task MigrateAsync(IServiceProvider services)
+    {
+        await services.MigrateIdentityAsync();
+        await services.MigrateWorkspacesAsync();
+    }
 }

@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using TaskFlow.Identity.Contracts;
 
 namespace TaskFlow.Identity;
 
@@ -40,7 +41,7 @@ public static class IdentityModule
                 options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
 
                 // Length matters more than character mix, so only length is required.
-                options.Password.RequiredLength = Credentials.MinPasswordLength;
+                options.Password.RequiredLength = Registration.MinPasswordLength;
                 options.Password.RequireDigit = false;
                 options.Password.RequireLowercase = false;
                 options.Password.RequireUppercase = false;
@@ -49,6 +50,7 @@ public static class IdentityModule
             .AddEntityFrameworkStores<UserDbContext>()
             .AddSignInManager();
 
+        services.AddScoped<IUserDirectory, UserDirectory>();
         services.AddHealthChecks().AddDbContextCheck<UserDbContext>("database", tags: ["ready"]);
         return services;
     }

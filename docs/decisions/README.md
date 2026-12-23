@@ -11,5 +11,6 @@ Each record explains one significant choice: the situation, the options, the dec
 | [0005](0005-transactional-outbox.md) | Deliver events through a transactional outbox | Accepted |
 | [0006](0006-signalr-live-updates.md) | Use SignalR for live updates | Accepted |
 | [0007](0007-vps-docker-compose.md) | Host on one VPS with Docker Compose | Accepted |
+| [0008](0008-single-use-invitation-links.md) | Invite people with single-use links | Accepted |
 
 Records for RabbitMQ and Redis will be written in Increments 6 and 7, when they are introduced. Neither is needed to handle the load of 100 users. They are included to demonstrate reliable messaging and multi-instance operation, and the records will say so.

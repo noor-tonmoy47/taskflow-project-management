@@ -89,7 +89,7 @@ public class SignInTests(TaskFlowApp app)
         await browser.Register(NewEmail());
 
         var response = await browser.PostAsJsonAsync(
-            url, new { email = NewEmail(), password = ValidPassword }, TestContext.Current.CancellationToken);
+            url, new { displayName = "Ada", email = NewEmail(), password = ValidPassword }, TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Equal("urn:taskflow:antiforgery", (await response.Json()).GetProperty("type").GetString());

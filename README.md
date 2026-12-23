@@ -2,7 +2,7 @@
 
 A real-time project management platform: workspaces, projects and Kanban boards that update live for everyone viewing them.
 
-> **Status: Increment 1 of 7.** Accounts and sign-in work. Workspaces and boards are next, and there is no public deployment yet. See [progress](docs/progress.md).
+> **Status: Increment 2 of 7.** Accounts, workspaces and invitations work. Boards are next, and there is no public deployment yet. See [progress](docs/progress.md).
 
 TaskFlow is a portfolio project sized for about 100 users. It is a modular monolith, and its design choices, including the ones that go beyond what 100 users need, are explained in the [decision records](docs/decisions/README.md).
 
@@ -10,9 +10,10 @@ TaskFlow is a portfolio project sized for about 100 users. It is a modular monol
 
 **Available now**
 - Accounts and sign-in
+- Workspaces with Owner, Admin, Member and Viewer roles
+- Invitation links that work once
 
 **Planned for v1.0**
-- Workspaces with Owner, Admin, Member and Viewer roles
 - Projects with Kanban boards
 - Live board updates
 - Task comments and activity history
@@ -58,7 +59,7 @@ Open <http://localhost:5173>.
 
 | Command | Checks |
 |---|---|
-| `dotnet test` | API against a real PostgreSQL, and module boundaries. Needs Docker running. |
+| `dotnet test` | API against a real PostgreSQL, role rules and module boundaries. Needs Docker running. |
 | `npm run lint`, `npm test`, `npm run build` in `web/` | Web app |
 | `npx playwright install chromium`, then `npm run e2e` in `web/` | Main flows in a browser. Needs the local database; starts the API and web app itself. |
 
