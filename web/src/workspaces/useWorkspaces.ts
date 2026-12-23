@@ -40,7 +40,11 @@ function useChange<Input, Output>(change: (input: Input) => Promise<Output>, aff
   const queries = useQueryClient()
   return useMutation({
     mutationFn: change,
-    onSettled: () => queries.invalidateQueries({ queryKey: affected, exact }),
+    onSettled: async () => {
+      // A first load still under way would be reused as the reload, and it may predate the change.
+      await queries.cancelQueries({ queryKey: affected, exact })
+      await queries.invalidateQueries({ queryKey: affected, exact })
+    },
   })
 }
 

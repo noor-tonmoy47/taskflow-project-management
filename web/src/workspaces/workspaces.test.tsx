@@ -114,6 +114,27 @@ test('a new link is shown once and can be copied', async () => {
   expect(await screen.findByRole('button', { name: 'Copied' })).toBeInTheDocument()
 })
 
+test('a link created while the list is still loading appears in it', async () => {
+  const link = { id: 'i1', role: 'Member', createdBy: 'Ada Lovelace', expiresAt: '2026-12-30T10:00:00Z' }
+  let finishFirstLoad = () => {}
+  let created = false
+  const user = openApp('/workspaces/w1/members', {
+    ...inWorkspace('Owner'),
+    'GET /api/workspaces/w1/invitations': () =>
+      created ? json([link]) : new Promise((resolve) => { finishFirstLoad = () => resolve(json([])) }),
+    'POST /api/workspaces/w1/invitations': () => {
+      created = true
+      return json({ ...link, token: 'secret-token' }, 201)
+    },
+  })
+
+  await user.click(await screen.findByRole('button', { name: 'Create link' }))
+  await screen.findByLabelText('Invitation link')
+  finishFirstLoad()
+
+  expect(await screen.findByRole('heading', { name: 'Unused links' })).toBeInTheDocument()
+})
+
 test('deleting needs the workspace name typed exactly', async () => {
   const remove = vi.fn(noContent)
   const user = openApp('/workspaces/w1/settings', { ...inWorkspace('Owner'), 'DELETE /api/workspaces/w1': remove })

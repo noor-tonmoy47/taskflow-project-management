@@ -8,7 +8,7 @@ import { Providers } from './Providers'
 export const json = (body: unknown, status = 200) => Response.json(body, { status })
 export const noContent = () => new Response(null, { status: 204 })
 
-type Answers = Record<string, (body: unknown) => Response>
+type Answers = Record<string, (body: unknown) => Response | Promise<Response>>
 
 export const ada = { id: 'ada', displayName: 'Ada Lovelace', email: 'ada@example.com' }
 export const signedOut: Answers = { 'GET /api/auth/me': () => json({}, 401) }
