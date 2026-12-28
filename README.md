@@ -2,7 +2,7 @@
 
 A real-time project management platform: workspaces, projects and Kanban boards that update live for everyone viewing them.
 
-> **Status: Increment 2 of 7.** Accounts, workspaces and invitations work. Boards are next, and there is no public deployment yet. See [progress](docs/progress.md).
+> **Status: Increment 3 of 7, in progress.** Accounts, workspaces, projects and tasks work. Moving tasks across the board is next, and there is no public deployment yet. See [progress](docs/progress.md).
 
 TaskFlow is a portfolio project sized for about 100 users. It is a modular monolith, and its design choices, including the ones that go beyond what 100 users need, are explained in the [decision records](docs/decisions/README.md).
 
@@ -12,9 +12,11 @@ TaskFlow is a portfolio project sized for about 100 users. It is a modular monol
 - Accounts and sign-in
 - Workspaces with Owner, Admin, Member and Viewer roles
 - Invitation links that work once
+- Projects with boards, columns and tasks
+- A warning when two people edit the same task, showing what the other changed
 
 **Planned for v1.0**
-- Projects with Kanban boards
+- Dragging tasks across the board, and filters
 - Live board updates
 - Task comments and activity history
 - A one-click demo that needs no account

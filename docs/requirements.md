@@ -28,7 +28,7 @@ Roles apply per workspace.
 | Action | Owner | Admin | Member | Viewer |
 |---|---|---|---|---|
 | View boards, comments and activity | yes | yes | yes | yes |
-| Create, edit and move tasks; comment | yes | yes | yes | no |
+| Create, edit, move and delete tasks; comment | yes | yes | yes | no |
 | Manage projects and columns | yes | yes | no | no |
 | Invite and remove Members and Viewers | yes | yes | no | no |
 | Rename the workspace | yes | yes | no | no |
@@ -63,7 +63,7 @@ Each workspace has exactly one Owner, the person who created it. Transferring ow
 |---|---|---|
 | FR-08 | Manage projects | Create, rename, archive and restore. Archived projects are read-only. |
 | FR-09 | Manage board columns | A new project starts with To do, In progress and Done. Columns can be added, renamed and reordered. A column that contains tasks cannot be deleted. |
-| FR-10 | Manage tasks | A task has a title, description, assignee, priority, due date and labels. Only the title is required. Assignees must be workspace members. |
+| FR-10 | Manage tasks | A task has a title, description, assignee, priority, due date and labels. Only the title is required. Assignees must be workspace members. Labels are plain words typed on a task. Deleting a task asks for confirmation and cannot be undone. |
 | FR-11 | Move tasks | Tasks can be dragged within and between columns, or moved by keyboard. The order survives a reload. |
 | FR-12 | Handle conflicting edits | Saving over a newer version is rejected. The user is told and sees the current version. |
 | FR-13 | Filter the board | Filter by assignee, label and text in the title. |
