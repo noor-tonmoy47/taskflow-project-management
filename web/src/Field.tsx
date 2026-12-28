@@ -1,7 +1,16 @@
-import { useEffect, useRef, type FormEvent, type InputHTMLAttributes, type ReactNode } from 'react'
+import {
+  useEffect,
+  useId,
+  useRef,
+  type FormEvent,
+  type InputHTMLAttributes,
+  type ReactNode,
+  type SelectHTMLAttributes,
+  type TextareaHTMLAttributes,
+} from 'react'
 import { ApiError } from './api/request'
 
-interface FieldProps extends InputHTMLAttributes<HTMLInputElement> {
+interface FieldOptions {
   name: string
   label: string
   hint?: string
@@ -9,22 +18,41 @@ interface FieldProps extends InputHTMLAttributes<HTMLInputElement> {
   error?: Error | null
 }
 
-export function Field({ name, label, hint, error, ...input }: FieldProps) {
+/** A label, a control and a note, which is the hint or the reason the value was refused. */
+function useField({ name, label, hint, error }: FieldOptions) {
+  const id = useId()
   const problem = error instanceof ApiError ? error.fields[name] : undefined
   const note = problem ?? hint
-  return (
-    <div className="field">
-      <label htmlFor={name}>{label}</label>
-      <input
-        id={name}
-        name={name}
-        aria-invalid={problem ? true : undefined}
-        aria-describedby={note ? `${name}-note` : undefined}
-        {...input}
-      />
-      {note && <p id={`${name}-note`} className={problem ? 'note note-error' : 'note'}>{note}</p>}
-    </div>
-  )
+  return {
+    control: {
+      id,
+      name,
+      'aria-invalid': problem ? true : undefined,
+      'aria-describedby': note ? `${id}-note` : undefined,
+    },
+    frame: (control: ReactNode) => (
+      <div className="field">
+        <label htmlFor={id}>{label}</label>
+        {control}
+        {note && <p id={`${id}-note`} className={problem ? 'note note-error' : 'note'}>{note}</p>}
+      </div>
+    ),
+  }
+}
+
+export function Field({ name, label, hint, error, ...input }: FieldOptions & InputHTMLAttributes<HTMLInputElement>) {
+  const { control, frame } = useField({ name, label, hint, error })
+  return frame(<input {...control} {...input} />)
+}
+
+export function TextAreaField({ name, label, hint, error, ...area }: FieldOptions & TextareaHTMLAttributes<HTMLTextAreaElement>) {
+  const { control, frame } = useField({ name, label, hint, error })
+  return frame(<textarea {...control} {...area} />)
+}
+
+export function SelectField({ name, label, hint, error, ...select }: FieldOptions & SelectHTMLAttributes<HTMLSelectElement>) {
+  const { control, frame } = useField({ name, label, hint, error })
+  return frame(<select {...control} {...select} />)
 }
 
 /** Shows a failure, unless its fields already explain it. */

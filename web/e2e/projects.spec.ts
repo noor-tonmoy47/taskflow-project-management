@@ -1,0 +1,71 @@
+import { expect, test } from '@playwright/test'
+import { addTask, createLink, createProject, createWorkspace, join, register } from './people'
+
+test('a team plans a task together and a conflict keeps what was typed', async ({ browser, page: owner }) => {
+  await owner.goto('/register')
+  await register(owner, 'Olive Owner')
+  await createWorkspace(owner, 'Apollo')
+  const member = await join(browser, await createLink(owner, 'Member'), 'Mary Member')
+  await owner.getByRole('link', { name: 'Projects' }).click()
+  await createProject(owner, 'Launch')
+  await addTask(owner, 'To do', 'Book the venue')
+
+  await owner.getByRole('link', { name: 'Book the venue' }).click()
+  await owner.getByLabel('Assignee').selectOption('Mary Member')
+  await owner.getByLabel('Priority').selectOption('High')
+  await owner.getByLabel('Due date').fill('2027-01-15')
+  await owner.getByLabel('Labels').fill('events')
+  await owner.getByRole('button', { name: 'Save task' }).click()
+  const card = owner.getByRole('listitem').filter({ hasText: 'Book the venue' })
+  await expect(card).toContainText('Mary Member')
+  await expect(card).toContainText('Due 15 Jan 2027')
+
+  await member.reload()
+  await member.getByRole('link', { name: 'Launch' }).click()
+  await member.getByRole('link', { name: 'Book the venue' }).click()
+  await member.getByLabel('Description').fill('Written by Mary')
+  await card.getByRole('link').click()
+  await owner.getByLabel('Title').fill('Book the big hall')
+  await owner.getByRole('button', { name: 'Save task' }).click()
+  await expect(owner.getByRole('link', { name: 'Book the big hall' })).toBeVisible()
+
+  await member.getByRole('button', { name: 'Save task' }).click()
+  await expect(member.getByRole('alert')).toContainText('Book the big hall')
+  await expect(member.getByLabel('Description')).toHaveValue('Written by Mary')
+  await member.getByLabel('Title').fill('Book the big hall')
+  await member.getByRole('button', { name: 'Save my version' }).click()
+  await member.getByRole('link', { name: 'Book the big hall' }).click()
+  await expect(member.getByLabel('Description')).toHaveValue('Written by Mary')
+
+  await member.getByRole('button', { name: 'Delete task' }).click()
+  await member.getByRole('button', { name: 'Yes, delete' }).click()
+  await expect(member.getByRole('region', { name: 'To do' })).toBeVisible()
+  await expect(member.getByRole('link', { name: 'Book the big hall' })).toBeHidden()
+})
+
+test('an owner shapes a board, archives it and restores it', async ({ page }) => {
+  await page.goto('/register')
+  await register(page, 'Olive Owner')
+  await createWorkspace(page, 'Apollo')
+  await createProject(page, 'Launch')
+  await addTask(page, 'To do', 'Book the venue')
+
+  await page.getByRole('link', { name: 'Project settings' }).click()
+  await page.getByLabel('New column').fill('Review')
+  await page.getByRole('button', { name: 'Add column' }).click()
+  await page.getByRole('button', { name: 'Move up Review' }).click()
+  await expect(page.getByLabel(/^Name of/)).toHaveCount(4)
+  await expect(page.getByLabel(/^Name of/).nth(2)).toHaveValue('Review')
+  await page.getByRole('button', { name: 'Delete To do' }).click()
+  await page.getByRole('button', { name: 'Yes, delete' }).click()
+  await expect(page.getByRole('alert')).toContainText('This column still has tasks.')
+
+  await page.getByRole('button', { name: 'Archive project' }).click()
+  await page.getByRole('button', { name: 'Yes, archive' }).click()
+  await expect(page.getByText('This project is archived.')).toBeVisible()
+  await expect(page.getByRole('heading', { level: 3 })).toHaveText(['To do', 'In progress', 'Review', 'Done'])
+  await expect(page.getByLabel('New task in To do')).toBeHidden()
+
+  await page.getByRole('button', { name: 'Restore project' }).click()
+  await addTask(page, 'Review', 'Check the contract')
+})

@@ -1,8 +1,8 @@
 /** TaskFlow's own plan, kept in step with docs/progress.md. The newest finished item is highlighted. */
 const newest = 'Workspaces and invitations'
 const columns = [
-  { name: 'To do', cards: ['Kanban boards', 'Live updates', 'Comments and activity'] },
-  { name: 'In progress', cards: [] },
+  { name: 'To do', cards: ['Live updates', 'Comments and activity'] },
+  { name: 'In progress', cards: ['Kanban boards'] },
   { name: 'Done', cards: [newest, 'Accounts and sign-in'] },
 ]
 

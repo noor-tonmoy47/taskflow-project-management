@@ -77,7 +77,9 @@ erDiagram
 
 Relationships that cross a module, such as task to comment, are logical references and not database foreign keys.
 
-- **Task order** is stored as a position key that sorts between its neighbours, so a move updates one row. If two moves produce the same key, the task ID breaks the tie.
+- **Task and column order** is stored as a position key that sorts between its neighbours, so a move updates one row. If two moves produce the same key, the ID breaks the tie. See [decision 0009](decisions/0009-text-position-keys.md).
+- **Labels** are stored on the task as a list of words. There is no table of labels, so renaming one means editing each task.
+- **Assignees** are stored as user IDs. Someone who leaves the workspace keeps their tasks and is shown as a former member.
 - **One Owner per workspace** is guaranteed by a unique index as well as by the code.
 - **Versions** on editable records detect conflicting edits.
 - **Times** are stored in UTC. Due dates are calendar dates without a time.
@@ -86,13 +88,25 @@ Relationships that cross a module, such as task to comment, are logical referenc
 
 ### Checking a permission
 
-Every endpoint under `/api/workspaces/{workspaceId}` declares the lowest role it accepts with `RequireWorkspaceRole`, from `Workspaces.Contracts`. Later modules use the same check through `IWorkspaceAccess`.
+Every endpoint under `/api/workspaces/{workspaceId}` declares the lowest role it accepts with `RequireWorkspaceRole`, from `Workspaces.Contracts`. The Projects module uses the same check, and looks up a possible assignee through `IWorkspaceAccess`.
 
 1. The role is read from the database on every request, so removing someone takes effect on their next one.
 2. Someone who is not a member gets 404, which does not reveal that the workspace exists. A member whose role is too low gets 403.
 3. Managing people has one more rule, in `RolePolicy`: you can only act on, and grant, roles below your own.
 
 If two people change the same member at once, the second change is refused with 409, because it was checked against a role that no longer applies.
+
+### Changing a project
+
+Every endpoint under `/projects/{projectId}` also calls `RequireProject`, after the role check. It answers 404 unless the project belongs to the workspace in the address, and 409 if the project is archived and the request would change it. Columns and tasks are then looked up only within that project, so an ID from elsewhere finds nothing.
+
+A task carries a version number that every change raises. The web app sends the version its form started from:
+
+1. If the task has changed since, the API answers 409 and saves nothing.
+2. The web app fetches the current task, keeps what the person typed, and lists what the other person changed.
+3. The person saves their version over it, or continues from the current one.
+
+Names of projects and columns have no version: the last one saved wins. The database refuses to delete a column that has tasks, even if one is added at the same moment.
 
 ### Accepting an invitation
 
@@ -166,7 +180,7 @@ In Increment 7 Redis holds short-lived presence data and relays SignalR messages
 | 401 | Not signed in |
 | 403 | Signed in and a member, but the role does not allow it |
 | 404 | Does not exist, or the user is not a member |
-| 409 | The record changed since it was read |
+| 409 | The record changed since it was read, or its state does not allow this, such as an archived project |
 | 429 | Too many requests |
 
 ## Security

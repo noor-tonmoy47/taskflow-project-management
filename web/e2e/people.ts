@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test'
+import { expect, type Browser, type Page } from '@playwright/test'
 
 export const password = 'correct horse battery'
 export const newEmail = () => `${crypto.randomUUID()}@example.com`
@@ -24,4 +24,28 @@ export async function createLink(page: Page, role: string) {
   await page.getByLabel('Role for the new person').selectOption(role)
   await page.getByRole('button', { name: 'Create link' }).click()
   return page.getByLabel('Invitation link').inputValue()
+}
+
+/** Creates a project on the projects page and waits for its board. */
+export async function createProject(page: Page, name: string) {
+  await page.getByLabel('Project name').fill(name)
+  await page.getByRole('button', { name: 'Create project' }).click()
+  await expect(page.getByRole('heading', { name })).toBeVisible()
+}
+
+export async function addTask(page: Page, column: string, title: string) {
+  await page.getByLabel(`New task in ${column}`).fill(title)
+  await page.getByRole('button', { name: `Add task to ${column}` }).click()
+  await expect(page.getByRole('region', { name: column }).getByRole('link', { name: title })).toBeVisible()
+}
+
+/** Registers someone new in their own browser and brings them into a workspace through a link. */
+export async function join(browser: Browser, link: string, name: string) {
+  const page = await (await browser.newContext()).newPage()
+  await page.goto(link)
+  await page.getByRole('link', { name: 'Create an account' }).click()
+  await register(page, name)
+  await page.getByRole('button', { name: 'Join workspace' }).click()
+  await expect(page.getByRole('link', { name: 'Projects' })).toBeVisible()
+  return page
 }
