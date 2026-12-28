@@ -1,6 +1,8 @@
 using System.Reflection;
+using System.Text.Json.Serialization;
 using TaskFlow.Api;
 using TaskFlow.Identity;
+using TaskFlow.Projects;
 using TaskFlow.Workspaces;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -16,6 +18,7 @@ var cookieSecurity = builder.Environment.IsDevelopment() ? CookieSecurePolicy.Sa
 
 builder.Services.AddIdentityModule(cookieSecurity);
 builder.Services.AddWorkspacesModule();
+builder.Services.AddProjectsModule();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddAuthorization();
 builder.Services.AddAntiforgery(options =>
@@ -25,6 +28,9 @@ builder.Services.AddAntiforgery(options =>
     options.Cookie.SecurePolicy = cookieSecurity;
 });
 builder.Services.AddProblemDetails();
+
+// Without this, numbers may also be sent as text, and the web app's types would say so for every number.
+builder.Services.ConfigureHttpJsonOptions(options => options.SerializerOptions.NumberHandling = JsonNumberHandling.Strict);
 builder.Services.AddOpenApi();
 builder.Services.AddApiRateLimits();
 builder.AddTracing();
@@ -47,6 +53,7 @@ app.MapHealth();
 app.MapOpenApi();
 app.MapIdentityModule();
 app.MapWorkspacesModule();
+app.MapProjectsModule();
 
 await app.RunAsync();
 
@@ -57,5 +64,6 @@ public partial class Program
     {
         await services.MigrateIdentityAsync();
         await services.MigrateWorkspacesAsync();
+        await services.MigrateProjectsAsync();
     }
 }

@@ -10,6 +10,7 @@
     <Using Include="Xunit" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="..\..\src\Modules\Projects\TaskFlow.Projects\TaskFlow.Projects.csproj" />
     <ProjectReference Include="..\..\src\Modules\Workspaces\TaskFlow.Workspaces\TaskFlow.Workspaces.csproj" />
   </ItemGroup>
 </Project>

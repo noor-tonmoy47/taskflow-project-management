@@ -1,13 +1,8 @@
-using System.Net;
-
 namespace TaskFlow.IntegrationTests;
 
-/// <summary>The roles table in docs/requirements.md, checked against the running API.</summary>
+/// <summary>The rows of the roles table about the workspace and its people.</summary>
 public class WorkspacePermissionTests(TaskFlowApp app)
 {
-    private static readonly string[] Roles = ["Owner", "Admin", "Member", "Viewer", "Outsider"];
-
-    /// <summary>Each action with the roles that may do it. Outsiders always get "not found".</summary>
     private static readonly Dictionary<string, string[]> Allowed = new()
     {
         ["view workspace"] = ["Owner", "Admin", "Member", "Viewer"],
@@ -32,8 +27,7 @@ public class WorkspacePermissionTests(TaskFlowApp app)
         ["leave"] = ["Admin", "Member", "Viewer"],
     };
 
-    public static TheoryData<string, string> EveryCell() =>
-        [.. from action in Allowed.Keys from role in Roles select (action, role)];
+    public static TheoryData<string, string> EveryCell() => RolesTable.EveryCell(Allowed);
 
     [Theory]
     [MemberData(nameof(EveryCell))]
@@ -45,18 +39,7 @@ public class WorkspacePermissionTests(TaskFlowApp app)
 
         var response = await actor.Browser.Send(request.Method, request.Url, request.Body);
 
-        if (role == "Outsider")
-        {
-            Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
-        }
-        else if (Allowed[action].Contains(role))
-        {
-            Assert.True(response.IsSuccessStatusCode, $"Expected success, got {response.StatusCode}");
-        }
-        else
-        {
-            Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
-        }
+        RolesTable.AssertAnswer(role, Allowed[action], response);
     }
 
     private static async Task<(HttpMethod Method, string Url, object? Body)> Prepare(TestWorkspace w, Person actor, string action)

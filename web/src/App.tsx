@@ -1,11 +1,15 @@
 import { Navigate, Route, Routes, useLocation } from 'react-router'
 import { AuthPage } from './auth/AuthPage'
 import { useCurrentUser } from './auth/useAuth'
+import { BoardPage } from './projects/BoardPage'
+import { ProjectLayout } from './projects/ProjectLayout'
+import { ProjectSettingsPage } from './projects/ProjectSettingsPage'
+import { ProjectsPage } from './projects/ProjectsPage'
+import { TaskPage } from './projects/TaskPage'
 import { Shell } from './Shell'
 import { HomePage } from './workspaces/HomePage'
 import { InvitePage } from './workspaces/InvitePage'
 import { MembersPage } from './workspaces/MembersPage'
-import { OverviewPage } from './workspaces/OverviewPage'
 import { SettingsPage } from './workspaces/SettingsPage'
 import { WorkspaceLayout } from './workspaces/WorkspaceLayout'
 
@@ -45,7 +49,12 @@ export function App() {
       <Route element={<Shell user={user} />}>
         <Route path="/" element={<HomePage />} />
         <Route path="/workspaces/:id" element={<WorkspaceLayout />}>
-          <Route index element={<OverviewPage />} />
+          <Route index element={<ProjectsPage />} />
+          <Route path="projects/:projectId" element={<ProjectLayout />}>
+            <Route index element={<BoardPage />} />
+            <Route path="settings" element={<ProjectSettingsPage />} />
+            <Route path="tasks/:taskId" element={<TaskPage />} />
+          </Route>
           <Route path="members" element={<MembersPage />} />
           <Route path="settings" element={<SettingsPage />} />
         </Route>

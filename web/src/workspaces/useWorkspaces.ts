@@ -1,8 +1,9 @@
-import { useMutation, useQuery, useQueryClient, type QueryKey } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { useOutletContext } from 'react-router'
 import { api } from '../api/client'
 import { send } from '../api/request'
 import type { components } from '../api/schema'
+import { useChange } from '../api/useChange'
 
 export type Workspace = components['schemas']['WorkspaceSummary']
 export type Member = components['schemas']['MemberSummary']
@@ -34,19 +35,6 @@ export const useMembers = (id: string) =>
 
 export const useInvitations = (id: string) =>
   useQuery({ queryKey: invitations(id), queryFn: () => send(api.GET('/api/workspaces/{workspaceId}/invitations', at(id))) })
-
-/** A change that reloads `affected` afterwards, also when it fails, because a failure can mean the page is out of date. */
-function useChange<Input, Output>(change: (input: Input) => Promise<Output>, affected: QueryKey, exact = false) {
-  const queries = useQueryClient()
-  return useMutation({
-    mutationFn: change,
-    onSettled: async () => {
-      // A first load still under way would be reused as the reload, and it may predate the change.
-      await queries.cancelQueries({ queryKey: affected, exact })
-      await queries.invalidateQueries({ queryKey: affected, exact })
-    },
-  })
-}
 
 export const useCreateWorkspace = () =>
   useChange((name: string) => send(api.POST('/api/workspaces', { body: { name } })), all, true)
