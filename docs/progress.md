@@ -2,8 +2,8 @@
 
 Status of every item in [requirements.md](requirements.md). This file is updated in the same pull request as the work it describes.
 
-**Now:** Increment 3. Projects, columns and tasks work. Increment 1 still needs a server.
-**Next:** The rest of Increment 3: moving tasks and filtering the board.
+**Now:** Increment 3 is done. Increment 1 still needs a server.
+**Next:** Increment 4: the outbox and live updates.
 
 Left in Increment 1:
 
@@ -23,7 +23,7 @@ Known gap: deleting a workspace leaves its projects in the database. Nobody can 
 | 0 | Documentation baseline | Requirements, architecture, first decision records and this tracker are merged | Done |
 | 1 | Deployed walking skeleton with sign-in | A visitor can register, sign in and sign out on the live URL; CI is green | In progress |
 | 2 | Workspaces, roles and invitations | The roles table is covered by integration tests | Done |
-| 3 | Projects and Kanban board | Tasks can be created, edited, assigned and dragged; conflicts are handled | In progress |
+| 3 | Projects and Kanban board | Tasks can be created, edited, assigned and dragged; conflicts are handled | Done |
 | 4 | Outbox and live updates | Two browsers see each other's changes within 1 second | Planned |
 | 5 | Comments, activity and demo mode: **v1.0** | The demo works, the load test meets its targets, the README has screenshots | Planned |
 | 6 | RabbitMQ, worker and notifications | Alerts survive a worker restart; password reset by email works | Planned |
@@ -39,13 +39,13 @@ Known gap: deleting a workspace leaves its projects in the database. Nobody can 
 | FR-04 | Workspaces | 2 | Done | [WorkspaceTests](../tests/TaskFlow.IntegrationTests/WorkspaceTests.cs), [browser test](../web/e2e/workspaces.spec.ts) |
 | FR-05 | Invitation links | 2 | Done | [InvitationTests](../tests/TaskFlow.IntegrationTests/InvitationTests.cs), [browser test](../web/e2e/workspaces.spec.ts) |
 | FR-06 | Manage members | 2 | Done | [MemberTests](../tests/TaskFlow.IntegrationTests/MemberTests.cs), [browser test](../web/e2e/workspaces.spec.ts) |
-| FR-07 | Enforce roles | 2, extended in 3 and 5 | In progress | Workspace rows: [WorkspacePermissionTests](../tests/TaskFlow.IntegrationTests/WorkspacePermissionTests.cs), [RolePolicyTests](../tests/TaskFlow.UnitTests/RolePolicyTests.cs). Project, column and task rows: [ProjectPermissionTests](../tests/TaskFlow.IntegrationTests/ProjectPermissionTests.cs). Moving tasks follows in 3 and comments in 5. |
+| FR-07 | Enforce roles | 2, extended in 3 and 5 | In progress | Workspace rows: [WorkspacePermissionTests](../tests/TaskFlow.IntegrationTests/WorkspacePermissionTests.cs), [RolePolicyTests](../tests/TaskFlow.UnitTests/RolePolicyTests.cs). Project, column and task rows: [ProjectPermissionTests](../tests/TaskFlow.IntegrationTests/ProjectPermissionTests.cs). Comments follow in 5. |
 | FR-08 | Projects | 3 | Done | [ProjectTests](../tests/TaskFlow.IntegrationTests/ProjectTests.cs), [browser test](../web/e2e/projects.spec.ts) |
 | FR-09 | Board columns | 3 | Done | [ColumnTests](../tests/TaskFlow.IntegrationTests/ColumnTests.cs), [PositionKeyTests](../tests/TaskFlow.UnitTests/PositionKeyTests.cs), [browser test](../web/e2e/projects.spec.ts) |
 | FR-10 | Tasks | 3 | Done | [TaskTests](../tests/TaskFlow.IntegrationTests/TaskTests.cs), [browser test](../web/e2e/projects.spec.ts) |
-| FR-11 | Move tasks | 3 | Planned | |
+| FR-11 | Move tasks | 3 | Done | [TaskMoveTests](../tests/TaskFlow.IntegrationTests/TaskMoveTests.cs), [browser test](../web/e2e/board.spec.ts) |
 | FR-12 | Conflicting edits | 3 | Done | [TaskTests](../tests/TaskFlow.IntegrationTests/TaskTests.cs), [browser test](../web/e2e/projects.spec.ts) |
-| FR-13 | Board filters | 3 | Planned | |
+| FR-13 | Board filters | 3 | Done | [Web tests](../web/src/projects/moving.test.tsx), [browser test](../web/e2e/board.spec.ts) |
 | FR-14 | Live updates | 4 | Planned | |
 | FR-15 | Comments | 5 | Planned | |
 | FR-16 | Activity history | 5 | Planned | |
@@ -72,6 +72,7 @@ Known gap: deleting a workspace leaves its projects in the database. Nobody can 
 
 | Date | Change |
 |---|---|
+| 2026-12-28 | Added dragging tasks, a form that moves a task without dragging, and board filters |
 | 2026-12-28 | Added projects, board columns and tasks, with a warning when two people edit the same task. Decided that anyone who can edit tasks can delete them, and that labels are plain words |
 | 2026-12-23 | Added display names, workspaces, roles, invitation links and leaving a workspace. Existing accounts are named after the first part of their email |
 | 2026-12-22 | Added accounts, sign-in, the web app shell, CI and deployment scripts. Rehearsed deployment, redeployment, backup and restore locally |

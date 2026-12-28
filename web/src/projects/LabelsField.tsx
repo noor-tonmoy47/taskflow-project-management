@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Field } from '../Field'
+import { labelsOn } from './board'
 import { useProject } from './useProjects'
 
 export const splitLabels = (text: string) => text.split(',').map((label) => label.trim()).filter(Boolean)
@@ -10,8 +11,7 @@ export function LabelsField({ labels, error }: { labels: string[]; error?: Error
   const [text, setText] = useState(labels.join(', '))
   const typed = splitLabels(text)
   const isTyped = (label: string) => typed.some((other) => other.toLowerCase() === label.toLowerCase())
-  const onBoard = board.columns.flatMap((column) => column.tasks.flatMap((task) => task.labels))
-  const suggestions = [...new Set(onBoard)].filter((label) => !isTyped(label)).sort()
+  const suggestions = labelsOn(board).filter((label) => !isTyped(label))
 
   return (
     <>

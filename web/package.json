@@ -14,6 +14,7 @@
     "api-types": "openapi-typescript ../src/TaskFlow.Api/openapi.json -o src/api/schema.d.ts"
   },
   "dependencies": {
+    "@dnd-kit/core": "^6.3.1",
     "@fontsource-variable/archivo": "^5.3.1",
     "@tanstack/react-query": "^5.108.9",
     "openapi-fetch": "^0.17.0",

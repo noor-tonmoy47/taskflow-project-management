@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate, useParams } from 'react-router'
+import { useLocation, useNavigate, useParams } from 'react-router'
 import { ApiError } from '../api/request'
 import { ErrorMessage, Field, Form, SelectField, TextAreaField } from '../Field'
 import { usePageTitle } from '../usePageTitle'
@@ -7,6 +7,7 @@ import { ConfirmButton } from '../workspaces/ConfirmButton'
 import { useMembers, type Member } from '../workspaces/useWorkspaces'
 import { formatDate } from './format'
 import { LabelsField, splitLabels } from './LabelsField'
+import { MoveForm } from './MoveForm'
 import { useAssigneeName, useDeleteTask, useEditTask, useProject, useTask, type TaskDetails, type TaskForm } from './useProjects'
 
 export function TaskPage() {
@@ -37,7 +38,10 @@ export function TaskPage() {
   )
 }
 
-const TaskFacts = ({ task }: { task: TaskDetails }) => <Facts facts={useFacts(task)} />
+function TaskFacts({ task }: { task: TaskDetails }) {
+  const column = useProject().board.columns.find(({ id }) => id === task.columnId)
+  return <Facts facts={[...useFacts(task), { field: 'columnId', label: 'Column', value: column?.name }]} />
+}
 
 interface Fact {
   field: keyof TaskDetails
@@ -45,7 +49,7 @@ interface Fact {
   value?: string
 }
 
-/** The fields of a task as people read them. */
+/** The fields of the edit form as people read them. */
 function useFacts(task: TaskDetails): Fact[] {
   const assigneeName = useAssigneeName(useProject().workspace.id)
   return [
@@ -83,12 +87,13 @@ function TaskEditor({ task, members, onRefused }: TaskEditorProps) {
   const edit = useEditTask(workspace.id, board.id, task.id)
   const remove = useDeleteTask(workspace.id, board.id, task.id)
   const navigate = useNavigate()
+  const { search } = useLocation()
   const [start, setStart] = useState(task)
   const [restarted, setRestarted] = useState(false)
   const changed = useFacts(task).filter(({ field }) => String(task[field]) !== String(start[field]))
   const isOutdated = changed.length > 0
   const hasLeft = start.assigneeId && !members.some((member) => member.userId === start.assigneeId)
-  const toBoard = () => void navigate('..')
+  const toBoard = () => void navigate({ pathname: '..', search })
 
   function save(values: Record<string, string>) {
     const body: TaskForm = {
@@ -139,6 +144,7 @@ function TaskEditor({ task, members, onRefused }: TaskEditorProps) {
         <LabelsField labels={start.labels} error={edit.error} />
         <button type="submit" className="button" disabled={edit.isPending}>{isOutdated ? 'Save my version' : 'Save task'}</button>
       </Form>
+      <MoveForm taskId={task.id} />
       <ErrorMessage error={remove.error} />
       <div>
         <ConfirmButton

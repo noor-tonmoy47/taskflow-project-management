@@ -76,19 +76,11 @@ internal static class ColumnEndpoints
         Guid workspaceId, Guid projectId, Guid columnId, ColumnPlace request, ProjectDbContext db, CancellationToken ct)
     {
         var others = db.ColumnsOf(projectId).Where(c => c.Id != columnId);
-        string? after = null;
-        if (request.AfterColumnId is { } afterId)
+        if (await others.PositionAfterAsync(request.AfterColumnId, ct) is not { } position)
         {
-            after = await others.Where(c => c.Id == afterId).Select(c => c.Position).SingleOrDefaultAsync(ct);
-            if (after is null)
-            {
-                return ProjectAccess.Conflict("The columns have changed", "Someone else changed the columns. Check their order and try again.");
-            }
+            return ProjectAccess.Conflict("Columns have changed", "Someone else changed the columns. Check their order and try again.");
         }
 
-        var before = await others.Where(c => after == null || string.Compare(c.Position, after) > 0)
-            .MinAsync(c => (string?)c.Position, ct);
-        var position = PositionKey.Between(after, before);
         var moved = await db.ColumnsOf(projectId).Where(c => c.Id == columnId)
             .ExecuteUpdateAsync(set => set.SetProperty(c => c.Position, position), ct);
         return moved == 0 ? TypedResults.NotFound() : TypedResults.NoContent();

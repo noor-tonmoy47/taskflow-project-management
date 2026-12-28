@@ -46,6 +46,12 @@ public sealed record TaskForm(
     }
 }
 
+/// <summary>Where to put a task: in a column after another task, or first when there is none.</summary>
+/// <param name="Version">The version the move is based on. It is refused if the task has changed since.</param>
+public sealed record TaskPlace(Guid ColumnId, Guid? AfterTaskId, int Version);
+
+public sealed record TaskVersion(int Version);
+
 internal static class TaskEndpoints
 {
     public static void Map(RouteGroupBuilder projects)
@@ -56,6 +62,8 @@ internal static class TaskEndpoints
         tasks.MapGet("/{taskId:guid}", View).WithName("GetTask")
             .RequireWorkspaceRole(WorkspaceRole.Viewer).RequireProject(allowArchived: true);
         tasks.MapPut("/{taskId:guid}", Edit).WithName("EditTask")
+            .RequireAntiforgery().RequireWorkspaceRole(WorkspaceRole.Member).RequireProject();
+        tasks.MapPut("/{taskId:guid}/position", Move).WithName("MoveTask")
             .RequireAntiforgery().RequireWorkspaceRole(WorkspaceRole.Member).RequireProject();
         tasks.MapDelete("/{taskId:guid}", Delete).WithName("DeleteTask")
             .RequireAntiforgery().RequireWorkspaceRole(WorkspaceRole.Member).RequireProject();
@@ -151,6 +159,38 @@ internal static class TaskEndpoints
         return TypedResults.Ok(Describe(task));
     }
 
+    private static async Task<Results<Ok<TaskVersion>, NotFound, ProblemHttpResult>> Move(
+        Guid workspaceId, Guid projectId, Guid taskId, TaskPlace request, ProjectDbContext db, CancellationToken ct)
+    {
+        if (await db.TasksOf(projectId).SingleOrDefaultAsync(t => t.Id == taskId, ct) is not { } task)
+        {
+            return TypedResults.NotFound();
+        }
+
+        var others = db.Tasks.Where(t => t.ColumnId == request.ColumnId && t.Id != taskId);
+        if (task.Version != request.Version
+            || !await db.ColumnsOf(projectId).AnyAsync(c => c.Id == request.ColumnId, ct)
+            || await others.PositionAfterAsync(request.AfterTaskId, ct) is not { } position)
+        {
+            return BoardHasChanged();
+        }
+
+        task.ColumnId = request.ColumnId;
+        task.Position = position;
+        task.Version++;
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateException e) when (e is DbUpdateConcurrencyException
+            || e.InnerException is PostgresException { SqlState: PostgresErrorCodes.ForeignKeyViolation })
+        {
+            return BoardHasChanged(); // The task changed, or its new column was deleted, after the checks above.
+        }
+
+        return TypedResults.Ok(new TaskVersion(task.Version));
+    }
+
     private static async Task<Results<NoContent, NotFound>> Delete(
         Guid workspaceId, Guid projectId, Guid taskId, ProjectDbContext db, CancellationToken ct)
     {
@@ -162,7 +202,10 @@ internal static class TaskEndpoints
         task.Id, task.ColumnId, task.Title, task.Description, task.AssigneeId, task.Priority, task.DueDate, task.Labels, task.Version);
 
     private static ProblemHttpResult TaskHasChanged() =>
-        ProjectAccess.Conflict("Task has changed", "Someone else changed this task. Compare it with your version and save again.");
+        ProjectAccess.Conflict("Task has changed", "Someone else changed this task. Check the current version, then save again.");
+
+    private static ProblemHttpResult BoardHasChanged() =>
+        ProjectAccess.Conflict("Board has changed", "Someone else changed the board. Check where the task is now, then move it again.");
 
     private static ProblemHttpResult ColumnIsGone() =>
         ProjectAccess.Conflict("Column is gone", "Someone else deleted this column. Choose another one.");

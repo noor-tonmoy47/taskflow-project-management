@@ -39,6 +39,12 @@ export async function addTask(page: Page, column: string, title: string) {
   await expect(page.getByRole('region', { name: column }).getByRole('link', { name: title })).toBeVisible()
 }
 
+/** Opens a task from its board. The board's filters share labels with the task form, so this waits for the form. */
+export async function openTask(page: Page, title: string) {
+  await page.getByRole('link', { name: title }).click()
+  await expect(page.getByRole('heading', { name: title })).toBeVisible()
+}
+
 /** Registers someone new in their own browser and brings them into a workspace through a link. */
 export async function join(browser: Browser, link: string, name: string) {
   const page = await (await browser.newContext()).newPage()

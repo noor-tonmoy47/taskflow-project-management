@@ -14,6 +14,7 @@ public class ProjectPermissionTests(TaskFlowApp app)
         ["view task"] = Everyone,
         ["create task"] = Contributors,
         ["edit task"] = Contributors,
+        ["move task"] = Contributors,
         ["delete task"] = Contributors,
         ["create project"] = Managers,
         ["rename project"] = Managers,
@@ -52,6 +53,8 @@ public class ProjectPermissionTests(TaskFlowApp app)
             case "edit task":
                 var task = await p.AddTask();
                 return (HttpMethod.Put, p.TaskUrl(task), task.Form());
+            case "move task":
+                return (HttpMethod.Put, $"{p.TaskUrl(await p.AddTask())}/position", new { columnId = await p.ColumnId(1), version = 1 });
             case "delete task": return (HttpMethod.Delete, p.TaskUrl(await p.AddTask()), null);
             case "create project": return (HttpMethod.Post, $"{p.Workspace.Url}/projects", new { name = "Gemini" });
             case "rename project": return (HttpMethod.Patch, p.Url, new { name = "Gemini" });

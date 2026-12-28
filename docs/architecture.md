@@ -108,6 +108,17 @@ A task carries a version number that every change raises. The web app sends the 
 
 Names of projects and columns have no version: the last one saved wins. The database refuses to delete a column that has tasks, even if one is added at the same moment.
 
+### Moving a task
+
+Dragging a card and the Move form on the task page send the same request: the column, the task it goes after, and the version the move is based on.
+
+1. The API finds the next task in that column, makes a [position key](decisions/0009-text-position-keys.md) between the two, and writes one row. It answers with the new version.
+2. If the task has changed, or its new column or the task before it is gone, the API answers 409 and moves nothing.
+3. The web app shows a dragged card in its new place at once. If the move fails, the card goes back, a message says why, and the board reloads.
+4. Several moves in a row are sent one at a time, so each one starts from the version that the one before it produced. A move that is still being saved is lost if the page is closed.
+
+Filters work in the browser on the board that is already loaded. They are kept in the page address, so they survive a reload and a visit to a task. A card dropped on a filtered board goes right after the card shown above it.
+
 ### Accepting an invitation
 
 ```mermaid
