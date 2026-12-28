@@ -1,4 +1,4 @@
-import { Link, NavLink, Outlet, useParams } from 'react-router'
+import { Link, NavLink, Outlet, useLocation, useParams } from 'react-router'
 import { ApiError } from '../api/request'
 import { ErrorMessage } from '../Field'
 import { manageableRoles, useWorkspace } from '../workspaces/useWorkspaces'
@@ -7,6 +7,7 @@ import { useBoard, useRestoreProject } from './useProjects'
 export function ProjectLayout() {
   const workspace = useWorkspace()
   const { projectId = '' } = useParams()
+  const { search } = useLocation() // The board's filter, which its other pages carry along.
   const { data: board, error } = useBoard(workspace.id, projectId)
   const restore = useRestoreProject(workspace.id, projectId)
   const canManage = manageableRoles(workspace.role).length > 0
@@ -27,8 +28,8 @@ export function ProjectLayout() {
       <div className="project-head">
         <h2>{board.name}</h2>
         <nav className="project-nav" aria-label="Project">
-          <NavLink to="." end>Board</NavLink>
-          {canManage && !board.isArchived && <NavLink to="settings">Project settings</NavLink>}
+          <NavLink to={{ pathname: '.', search }} end>Board</NavLink>
+          {canManage && !board.isArchived && <NavLink to={{ pathname: 'settings', search }}>Project settings</NavLink>}
         </nav>
       </div>
       <ErrorMessage error={error ?? restore.error} />

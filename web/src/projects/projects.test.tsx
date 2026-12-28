@@ -1,40 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import { expect, test, vi } from 'vitest'
-import { ada, json, noContent, openApp, signedIn } from '../test-app'
-
-const members = [
-  { userId: ada.id, displayName: ada.displayName, email: ada.email, role: 'Owner' },
-  { userId: 'grace', displayName: 'Grace Hopper', email: 'grace@example.com', role: 'Member' },
-]
-const card = {
-  id: 't1', title: 'Book the venue', assigneeId: 'grace', priority: 'High', dueDate: '2027-01-15', labels: ['events'], version: 3,
-}
-const details = { ...card, columnId: 'c1', description: 'Room for 40' }
-const board = (changes = {}) => ({
-  id: 'p1',
-  name: 'Launch',
-  isArchived: false,
-  columns: [
-    { id: 'c1', name: 'To do', tasks: [card] },
-    { id: 'c2', name: 'In progress', tasks: [] },
-    { id: 'c3', name: 'Done', tasks: [] },
-  ],
-  ...changes,
-})
-
-const api = '/api/workspaces/w1'
-const boardPage = '/workspaces/w1/projects/p1'
-const taskPage = `${boardPage}/tasks/t1`
-const inProject = (role: string, shown = board()) => ({
-  ...signedIn,
-  [`GET ${api}`]: () => json({ id: 'w1', name: 'Apollo', role }),
-  [`GET ${api}/members`]: () => json(members),
-  [`GET ${api}/projects`]: () => json([{ id: 'p1', name: 'Launch', isArchived: shown.isArchived }]),
-  [`GET ${api}/projects/p1`]: () => json(shown),
-  [`GET ${api}/projects/p1/tasks/t1`]: () => json(details),
-})
-
-const column = async (name: string) => within(await screen.findByRole('region', { name }))
+import { json, noContent, openApp } from '../test-app'
+import { api, board, boardPage, card, column, details, inProject, members, taskPage } from './test-project'
 
 test('an owner creates the first project and lands on its board', async () => {
   const user = openApp('/workspaces/w1', {

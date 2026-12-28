@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
-import { addTask, createLink, createProject, createWorkspace, register } from './people'
+import { addTask, createLink, createProject, createWorkspace, openTask, register } from './people'
 
 async function expectNoViolations(page: Page) {
   const { violations } = await new AxeBuilder({ page })
@@ -35,13 +35,15 @@ test('pages meet WCAG 2.2 AA in an automated scan', async ({ browser, page }) =>
   await page.getByRole('link', { name: 'Projects' }).click()
   await createProject(page, 'Launch')
   await addTask(page, 'To do', 'Book the venue')
-  await page.getByRole('link', { name: 'Book the venue' }).click()
+  await openTask(page, 'Book the venue')
   await page.getByLabel('Priority').selectOption('High')
   await page.getByLabel('Due date').fill('2027-01-15')
   await page.getByLabel('Labels').fill('events')
   await expectNoViolations(page)
   await page.getByRole('button', { name: 'Save task' }).click()
   await expect(page.getByText('High priority')).toBeVisible()
+  await page.getByLabel('Label').selectOption('events')
+  await expect(page.getByText('Showing 1 of 1 tasks')).toBeVisible()
   await expectNoViolations(page)
 
   await page.getByRole('link', { name: 'Project settings' }).click()

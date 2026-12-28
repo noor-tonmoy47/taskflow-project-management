@@ -2,8 +2,8 @@ import {
   useEffect,
   useId,
   useRef,
+  type ComponentProps,
   type FormEvent,
-  type InputHTMLAttributes,
   type ReactNode,
   type SelectHTMLAttributes,
   type TextareaHTMLAttributes,
@@ -40,7 +40,7 @@ function useField({ name, label, hint, error }: FieldOptions) {
   }
 }
 
-export function Field({ name, label, hint, error, ...input }: FieldOptions & InputHTMLAttributes<HTMLInputElement>) {
+export function Field({ name, label, hint, error, ...input }: FieldOptions & ComponentProps<'input'>) {
   const { control, frame } = useField({ name, label, hint, error })
   return frame(<input {...control} {...input} />)
 }

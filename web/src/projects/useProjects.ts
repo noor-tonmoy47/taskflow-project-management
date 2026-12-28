@@ -1,10 +1,11 @@
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useMutationState, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useOutletContext } from 'react-router'
 import { api } from '../api/client'
 import { send } from '../api/request'
 import type { components } from '../api/schema'
 import { useChange } from '../api/useChange'
 import { useMembers, type Workspace } from '../workspaces/useWorkspaces'
+import { findTask, withMove, type Move } from './board'
 
 export type Board = components['schemas']['Board']
 export type BoardColumn = components['schemas']['BoardColumn']
@@ -167,3 +168,43 @@ export const useDeleteTask = (workspaceId: string, projectId: string, taskId: st
     one(workspaceId, projectId),
     true,
   )
+
+const moves = (workspaceId: string, projectId: string) => [...one(workspaceId, projectId), 'moves']
+
+/** Moves one task at a time, so that each move starts from the version that the one before it produced. */
+export function useMoveTask(workspaceId: string, projectId: string, onError?: (error: Error) => void) {
+  const queries = useQueryClient()
+  const boardKey = one(workspaceId, projectId)
+  return useMutation({
+    mutationKey: moves(workspaceId, projectId),
+    scope: { id: moves(workspaceId, projectId).join('/') },
+    networkMode: 'always', // Without a connection, fail now. The default waits for one, and the move would look saved.
+    mutationFn: ({ taskId, columnId, afterTaskId }: Move) => {
+      const version = findTask(queries.getQueryData<Board>(boardKey)?.columns ?? [], taskId)?.version ?? 0
+      return send(
+        api.PUT('/api/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}/position', {
+          params: { path: { workspaceId, projectId, taskId } },
+          body: { columnId, afterTaskId, version },
+        }),
+      )
+    },
+    onSuccess: ({ version }, move) => {
+      queries.setQueryData<Board>(boardKey, (board) => board && withMove(board, { ...move, version }))
+      // An open form for the version just before this one is still up to date, because a move changes no text.
+      queries.setQueryData<TaskDetails>([...boardKey, 'tasks', move.taskId], (task) =>
+        task?.version === version - 1 ? { ...task, columnId: move.columnId, version } : task,
+      )
+    },
+    onError,
+    onSettled: () => void queries.invalidateQueries({ queryKey: boardKey }),
+  })
+}
+
+/** The board with the moves still being saved. A card is in its new place at once, and goes back if its move fails. */
+export function usePendingMoves(workspaceId: string, board: Board) {
+  const pending = useMutationState({
+    filters: { mutationKey: moves(workspaceId, board.id), status: 'pending' },
+    select: ({ state }) => state.variables as Move,
+  })
+  return pending.reduce(withMove, board)
+}

@@ -17,20 +17,18 @@ internal sealed class Project
     public DateTimeOffset? ArchivedAt { get; init; }
 }
 
-internal sealed class Column
+internal sealed class Column : IOrdered
 {
     public const int MaxNameLength = 40;
 
     public required Guid Id { get; init; }
     public required Guid ProjectId { get; init; }
     public required string Name { get; init; }
-
-    /// <summary>Sorts the columns of a project. See <see cref="PositionKey"/>.</summary>
     public required string Position { get; init; }
 }
 
 /// <summary>A task on the board. Not called Task, which in .NET means something else.</summary>
-internal sealed class TaskItem
+internal sealed class TaskItem : IOrdered
 {
     public const int MaxTitleLength = 200;
     public const int MaxDescriptionLength = 5_000;
@@ -38,7 +36,7 @@ internal sealed class TaskItem
     public const int MaxLabelLength = 30;
 
     public required Guid Id { get; init; }
-    public required Guid ColumnId { get; init; }
+    public required Guid ColumnId { get; set; }
     public required string Title { get; set; }
     public string Description { get; set; } = "";
 
@@ -47,9 +45,7 @@ internal sealed class TaskItem
     public TaskPriority Priority { get; set; } = TaskPriority.Medium;
     public DateOnly? DueDate { get; set; }
     public string[] Labels { get; set; } = [];
-
-    /// <summary>Sorts the tasks of a column. See <see cref="PositionKey"/>.</summary>
-    public required string Position { get; init; }
+    public required string Position { get; set; }
 
     /// <summary>Raised by every change, so a save based on an older version can be refused.</summary>
     public int Version { get; set; } = 1;

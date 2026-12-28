@@ -1,7 +1,10 @@
-import { QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { notifyManager, QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { useState, type ReactNode } from 'react'
 import { ApiError } from './api/request'
 import { currentUserKey } from './auth/useAuth'
+
+// Show changes before the next frame. By default they come one frame later, and a dropped card flashes in its old place.
+notifyManager.setScheduler(queueMicrotask)
 
 function createClient() {
   const client: QueryClient = new QueryClient({

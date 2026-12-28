@@ -55,6 +55,7 @@ public class ProjectTests(TaskFlowApp app)
     [InlineData("DELETE", "/columns/{column}")]
     [InlineData("POST", "/tasks")]
     [InlineData("PUT", "/tasks/{task}")]
+    [InlineData("PUT", "/tasks/{task}/position")]
     [InlineData("DELETE", "/tasks/{task}")]
     public async Task An_archived_project_is_read_only_until_it_is_restored(string method, string path)
     {
@@ -89,6 +90,7 @@ public class ProjectTests(TaskFlowApp app)
     [InlineData("POST", "/tasks")]
     [InlineData("GET", "/tasks/{task}")]
     [InlineData("PUT", "/tasks/{task}")]
+    [InlineData("PUT", "/tasks/{task}/position")]
     [InlineData("DELETE", "/tasks/{task}")]
     public async Task A_project_is_found_only_through_its_own_workspace(string method, string path)
     {
@@ -110,6 +112,7 @@ public class ProjectTests(TaskFlowApp app)
     [InlineData("DELETE", "/columns/{column}")]
     [InlineData("GET", "/tasks/{task}")]
     [InlineData("PUT", "/tasks/{task}")]
+    [InlineData("PUT", "/tasks/{task}/position")]
     [InlineData("DELETE", "/tasks/{task}")]
     public async Task Columns_and_tasks_are_found_only_through_their_own_project(string method, string path)
     {
@@ -147,6 +150,7 @@ public class ProjectTests(TaskFlowApp app)
     [InlineData("DELETE", "/{id}/columns/{id}")]
     [InlineData("POST", "/{id}/tasks")]
     [InlineData("PUT", "/{id}/tasks/{id}")]
+    [InlineData("PUT", "/{id}/tasks/{id}/position")]
     [InlineData("DELETE", "/{id}/tasks/{id}")]
     public async Task Every_change_needs_an_antiforgery_token(string method, string path)
     {

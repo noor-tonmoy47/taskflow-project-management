@@ -13,7 +13,7 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; }
-body, h1, h2, h3, p, ul, ol { margin: 0; }
+body, h1, h2, h3, h4, p, ul, ol { margin: 0; }
 ul, ol { padding: 0; list-style: none; }
 
 h1, h2 {
@@ -134,6 +134,22 @@ a { color: inherit; font-weight: 600; text-underline-offset: 0.2em; }
 .priority-high { color: var(--fault); font-weight: 720; }
 .labels { display: flex; flex-wrap: wrap; gap: 0.35rem; }
 .label { padding: 0.1rem 0.5rem; border-radius: 3px; background: var(--board); font-size: 0.85rem; }
+.filters { display: flex; flex-wrap: wrap; align-items: end; gap: 0.75rem 1rem; }
+.filters .field { flex: 1 1 10rem; max-width: 16rem; min-width: 0; font-size: 0.9rem; }
+.filters .field input, .filters .field select { height: 2.5rem; padding: 0.4rem 0.6rem; font-size: 1rem; }
+.filters p { padding: 0.4rem 0; }
+
+.card-movable { cursor: grab; touch-action: manipulation; user-select: none; -webkit-touch-callout: none; }
+.card-movable a { cursor: inherit; }
+.card-lifted { opacity: 0.45; }
+.card-held { background: var(--signal); box-shadow: 0 6px 16px rgb(18 60 51 / 0.35); cursor: grabbing; }
+.card-held .task-meta { color: inherit; }
+/* A line where the held card will land. It is wider than the card, which would otherwise cover it. */
+.column:has(.drop-first, .drop-after) { outline: 2px solid var(--ink); }
+.board-live .column ul { position: relative; }
+.drop-first::before, .drop-after::before { position: absolute; inset-inline: -9px; height: 4px; border-radius: 2px; background: var(--ink); content: ''; }
+.drop-first::before { top: -6px; }
+.drop-after::before { bottom: -6px; }
 .add-task { display: flex; flex-wrap: wrap; align-items: end; gap: 0.5rem; margin-top: 0.9rem; }
 .add-task .field { flex: 1 1 8rem; min-width: 0; font-size: 0.9rem; }
 .add-task .field input { padding: 0.4rem 0.6rem; font-size: 1rem; }
@@ -143,6 +159,9 @@ a { color: inherit; font-weight: 600; text-underline-offset: 0.2em; }
 .page .task-title { font-size: 1.3125rem; }
 .task-form { display: grid; justify-items: start; gap: 1.1rem; max-width: 38rem; }
 .task-form .field, .task-form .form-error { width: 100%; }
+.move-form { display: flex; flex-wrap: wrap; align-items: end; gap: 0.9rem; max-width: 38rem; }
+.move-form .field { flex: 1 1 12rem; min-width: 0; }
+.move-form .form-error, .move-form p[role='status'] { flex-basis: 100%; }
 .facts { display: grid; gap: 0.75rem; max-width: 60ch; margin: 0; }
 .facts dt { font-weight: 600; }
 .facts dd { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }

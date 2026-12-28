@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { addTask, createLink, createProject, createWorkspace, join, register } from './people'
+import { addTask, createLink, createProject, createWorkspace, join, openTask, register } from './people'
 
 test('a team plans a task together and a conflict keeps what was typed', async ({ browser, page: owner }) => {
   await owner.goto('/register')
@@ -10,7 +10,7 @@ test('a team plans a task together and a conflict keeps what was typed', async (
   await createProject(owner, 'Launch')
   await addTask(owner, 'To do', 'Book the venue')
 
-  await owner.getByRole('link', { name: 'Book the venue' }).click()
+  await openTask(owner, 'Book the venue')
   await owner.getByLabel('Assignee').selectOption('Mary Member')
   await owner.getByLabel('Priority').selectOption('High')
   await owner.getByLabel('Due date').fill('2027-01-15')
@@ -22,9 +22,9 @@ test('a team plans a task together and a conflict keeps what was typed', async (
 
   await member.reload()
   await member.getByRole('link', { name: 'Launch' }).click()
-  await member.getByRole('link', { name: 'Book the venue' }).click()
+  await openTask(member, 'Book the venue')
   await member.getByLabel('Description').fill('Written by Mary')
-  await card.getByRole('link').click()
+  await openTask(owner, 'Book the venue')
   await owner.getByLabel('Title').fill('Book the big hall')
   await owner.getByRole('button', { name: 'Save task' }).click()
   await expect(owner.getByRole('link', { name: 'Book the big hall' })).toBeVisible()
@@ -34,7 +34,7 @@ test('a team plans a task together and a conflict keeps what was typed', async (
   await expect(member.getByLabel('Description')).toHaveValue('Written by Mary')
   await member.getByLabel('Title').fill('Book the big hall')
   await member.getByRole('button', { name: 'Save my version' }).click()
-  await member.getByRole('link', { name: 'Book the big hall' }).click()
+  await openTask(member, 'Book the big hall')
   await expect(member.getByLabel('Description')).toHaveValue('Written by Mary')
 
   await member.getByRole('button', { name: 'Delete task' }).click()
